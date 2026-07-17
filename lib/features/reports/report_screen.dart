@@ -146,7 +146,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               
               // Waste Type Dropdown
               DropdownButtonFormField<String>(
-                value: _wasteType,
+                initialValue: _wasteType,
                 decoration: const InputDecoration(
                   labelText: 'Waste Type',
                   border: OutlineInputBorder(),
