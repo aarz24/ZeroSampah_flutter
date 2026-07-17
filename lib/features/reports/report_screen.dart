@@ -95,7 +95,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report submitted successfully! +10 Points!')));
-        Navigator.of(context).pop(); // Go back to dashboard
+        // The report screen is a bottom-nav tab, not a pushed route, so we must
+        // NOT call Navigator.pop() here (that removed the /home route and left a
+        // black screen). Instead, clear the form for the next report.
+        setState(() {
+          _selectedImage = null;
+          _amountController.clear();
+          _locationController.clear();
+          _wasteType = 'Plastik';
+        });
       }
     } catch (e) {
       if (mounted) {

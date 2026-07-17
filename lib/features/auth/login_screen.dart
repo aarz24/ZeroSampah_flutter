@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -8,49 +9,123 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: ClerkAuthBuilder(
-          signedInBuilder: (context, authState) {
-            // When signed in, redirect to dashboard or show profile
-            // For now, we show a placeholder and a sign-out button
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Welcome to ZeroSampah!',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.pageGradient),
+        child: SafeArea(
+          child: ClerkAuthBuilder(
+            signedInBuilder: (context, authState) {
+              // Auto-redirect to home when signed in
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                GoRouter.of(context).go('/home');
+              });
+              return const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(color: AppColors.emerald500),
+                    SizedBox(height: 16),
+                    Text(
+                      'Mengalihkan ke beranda...',
+                      style: TextStyle(color: AppColors.green800),
+                    ),
+                  ],
+                ),
+              );
+            },
+            signedOutBuilder: (context, authState) {
+              return SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 28),
+                      Text(
+                        'Masuk untuk melanjutkan perjalanan hijau Anda',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.green700.withValues(alpha: 0.85),
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      // Leaf logo + brand name
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              gradient: AppColors.logoGradient,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.emerald400.withValues(alpha: 0.6),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(Icons.eco, color: Colors.white, size: 26),
+                          ),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'ZeroSampah',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.emerald700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      // Glassy white card with gradient top accent bar
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: Colors.white),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.green500.withValues(alpha: 0.12),
+                              blurRadius: 30,
+                              offset: const Offset(0, 12),
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            Container(
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                gradient: AppColors.accentGradient,
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(16, 20, 16, 20),
+                              child: ClerkAuthentication(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Kelola sampah dengan cerdas,\njaga lingkungan bersama AI 🌱',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                   ),
-                  const SizedBox(height: 24),
-                  const ClerkUserButton(),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () {
-                      GoRouter.of(context).push('/report');
-                    },
-                    child: const Text('Go to Waste Report'),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      GoRouter.of(context).push('/map');
-                    },
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
-                    child: const Text('View Waste Map'),
-                  ),
-                ],
-              ),
-            );
-          },
-          signedOutBuilder: (context, authState) {
-            // Clerk provides a fully featured UI for sign in / sign up
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: ClerkAuthentication(),
-              ),
-            );
-          },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

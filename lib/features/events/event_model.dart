@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+
+class CleanUpEvent {
+  final String id;
+  final String title;
+  final String description;
+  final DateTime date;
+  final String time;
+  final String location;
+  final String? locationCoords;
+  final String organizerName;
+  final int maxParticipants;
+  final List<String> participants;
+  final String? imageUrl;
+  final EventStatus status;
+
+  CleanUpEvent({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.date,
+    required this.time,
+    required this.location,
+    this.locationCoords,
+    required this.organizerName,
+    required this.maxParticipants,
+    List<String>? participants,
+    this.imageUrl,
+    EventStatus? status,
+  })  : participants = participants ?? [],
+        status = status ?? _calculateStatus(date);
+
+  int get currentParticipants => participants.length;
+  bool get isFull => currentParticipants >= maxParticipants;
+
+  bool isJoined(String userId) => participants.contains(userId);
+
+  static EventStatus _calculateStatus(DateTime date) {
+    final now = DateTime.now();
+    final eventEnd = date.add(const Duration(hours: 4));
+    if (now.isBefore(date)) return EventStatus.upcoming;
+    if (now.isAfter(eventEnd)) return EventStatus.completed;
+    return EventStatus.ongoing;
+  }
+
+  CleanUpEvent copyWith({
+    String? id,
+    String? title,
+    String? description,
+    DateTime? date,
+    String? time,
+    String? location,
+    String? locationCoords,
+    String? organizerName,
+    int? maxParticipants,
+    List<String>? participants,
+    String? imageUrl,
+    EventStatus? status,
+  }) {
+    return CleanUpEvent(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      date: date ?? this.date,
+      time: time ?? this.time,
+      location: location ?? this.location,
+      locationCoords: locationCoords ?? this.locationCoords,
+      organizerName: organizerName ?? this.organizerName,
+      maxParticipants: maxParticipants ?? this.maxParticipants,
+      participants: participants ?? this.participants,
+      imageUrl: imageUrl ?? this.imageUrl,
+      status: status ?? this.status,
+    );
+  }
+
+  IconData get statusIcon {
+    switch (status) {
+      case EventStatus.upcoming:
+        return Icons.schedule;
+      case EventStatus.ongoing:
+        return Icons.play_circle_fill;
+      case EventStatus.completed:
+        return Icons.check_circle;
+    }
+  }
+
+  Color get statusColor {
+    switch (status) {
+      case EventStatus.upcoming:
+        return Colors.orange;
+      case EventStatus.ongoing:
+        return Colors.green;
+      case EventStatus.completed:
+        return Colors.grey;
+    }
+  }
+
+  String get statusLabel {
+    switch (status) {
+      case EventStatus.upcoming:
+        return 'Mendatang';
+      case EventStatus.ongoing:
+        return 'Berlangsung';
+      case EventStatus.completed:
+        return 'Selesai';
+    }
+  }
+}
+
+enum EventStatus { upcoming, ongoing, completed }
