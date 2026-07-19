@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
+import '../../core/theme/app_theme.dart';
+import '../cleanup_verification/cleanup_verification_screen.dart';
 import 'report_service.dart';
 
 class ReportScreen extends ConsumerStatefulWidget {
@@ -125,6 +127,45 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // AI Cleanup Verification button
+              Container(
+                margin: const EdgeInsets.only(bottom: 20),
+                child: GradientButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CleanupVerificationScreen(),
+                      ),
+                    );
+                  },
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.smart_toy, size: 20),
+                      SizedBox(width: 8),
+                      Text('Verifikasi Pembersihan dengan AI'),
+                    ],
+                  ),
+                ),
+              ),
+              // Divider with text
+              Row(
+                children: [
+                  const Expanded(child: Divider()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'atau laporkan manual',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ),
+                  const Expanded(child: Divider()),
+                ],
+              ),
+              const SizedBox(height: 20),
               // Image Picker
               GestureDetector(
                 onTap: _pickImage,

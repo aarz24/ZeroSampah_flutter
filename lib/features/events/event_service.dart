@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_client.dart';
 import 'event_model.dart';
 
 // Provider for events list with state management (Riverpod v3 Notifier)
@@ -44,10 +45,56 @@ final filteredEventsProvider = Provider<List<CleanUpEvent>>((ref) {
 
 class EventsNotifier extends Notifier<List<CleanUpEvent>> {
   @override
-  List<CleanUpEvent> build() => _dummyEvents;
+  List<CleanUpEvent> build() {
+    // Fetch real events from the backend asynchronously.
+    _loadFromApi();
+    return [];
+  }
 
-  void addEvent(CleanUpEvent event) {
-    state = [...state, event];
+  /// Fetches events from `/api/events` and updates the state.
+  /// Falls back to sample events if the API returns an empty list
+  /// so the screen is never blank.
+  Future<void> _loadFromApi() async {
+    try {
+      final dio = ref.read(dioProvider);
+      final res = await dio.get('/api/events');
+      final List<dynamic> data = res.data is List ? res.data : [];
+      if (data.isEmpty) {
+        state = _sampleEvents;
+      } else {
+        state = data
+            .map((j) => CleanUpEvent.fromJson(j as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {
+      // If the API call fails, show sample events as fallback.
+      if (state.isEmpty) {
+        state = _sampleEvents;
+      }
+    }
+  }
+
+  /// Re-fetches events from the backend (pull-to-refresh, etc.).
+  Future<void> refresh() => _loadFromApi();
+
+  /// Creates a new event on the backend, then refreshes the list.
+  Future<void> addEvent(CleanUpEvent event) async {
+    try {
+      final dio = ref.read(dioProvider);
+      await dio.post('/api/events', data: {
+        'title': event.title,
+        'description': event.description,
+        'date': event.date.toIso8601String(),
+        'time': event.time,
+        'location': event.location,
+        'organizerName': event.organizerName,
+        'maxParticipants': event.maxParticipants,
+      });
+      await _loadFromApi();
+    } catch (_) {
+      // Fallback: add locally so the user still sees it.
+      state = [...state, event];
+    }
   }
 
   void joinEvent(String eventId, String userId) {
@@ -82,90 +129,66 @@ class EventsNotifier extends Notifier<List<CleanUpEvent>> {
   }
 }
 
-// Dummy data for demonstration
-final List<CleanUpEvent> _dummyEvents = [
+/// Sample events shown as fallback when the backend has no events yet.
+final List<CleanUpEvent> _sampleEvents = [
   CleanUpEvent(
-    id: '1',
-    title: 'Bersih-Bersih Pantai Ancol',
-    description:
-        'Mari bergotong-royong membersihkan pesisir Pantai Ancol dari sampah plastik dan limbah laut. '
-        'Kegiatan ini bertujuan untuk menjaga kelestarian ekosistem laut dan memberikan edukasi '
-        'tentang pentingnya menjaga kebersihan pantai.\n\n'
-        'Perlengkapan yang disediakan:\n'
-        '• Sarung tangan\n'
-        '• Kantong sampah\n'
-        '• Air minum\n\n'
-        'Peserta diharapkan membawa: topi, sunscreen, dan semangat!',
-    date: DateTime.now().add(const Duration(days: 3)),
-    time: '07:00 - 11:00 WIB',
-    location: 'Pantai Ancol, Jakarta Utara',
-    locationCoords: '-6.1234, 106.8456',
-    organizerName: 'Komunitas Laut Bersih',
-    maxParticipants: 50,
-    participants: ['user1', 'user2', 'user3'],
-  ),
-  CleanUpEvent(
-    id: '2',
+    id: 'sample_1',
     title: 'Kerja Bakti Sungai Ciliwung',
     description:
-        'Kegiatan pembersihan bantaran Sungai Ciliwung bersama warga sekitar. '
-        'Fokus pada pengangkatan sampah rumah tangga yang menumpuk di bantaran sungai.\n\n'
-        'Agenda:\n'
-        '• 06:30 - Kumpul & briefing\n'
-        '• 07:00 - Mulai bersih-bersih\n'
-        '• 10:00 - Istirahat & makan bersama\n'
-        '• 11:00 - Selesai',
+        'Bergabunglah dalam kegiatan pembersihan bantaran Sungai Ciliwung. Peralatan sudah disediakan panitia. Yuk jaga lingkungan untuk masa depan yang lebih bersih!',
     date: DateTime.now().add(const Duration(days: 7)),
-    time: '06:30 - 11:00 WIB',
-    location: 'Bantaran Sungai Ciliwung, Bogor',
-    locationCoords: '-6.5950, 106.7970',
-    organizerName: 'Gerakan Ciliwung Bersih',
-    maxParticipants: 30,
-    participants: ['user1'],
+    time: '08:00 - 12:00',
+    location: 'Bantaran Sungai Ciliwung, Jakarta Timur',
+    organizerName: 'Komunitas Eco Ciliwung',
+    maxParticipants: 50,
+    participants: List.filled(18, 'user'),
   ),
   CleanUpEvent(
-    id: '3',
-    title: 'Aksi Pilah Sampah RT 05',
+    id: 'sample_2',
+    title: 'Bersih Pantai Pantai Indah Kapuk',
     description:
-        'Sosialisasi dan praktik pemilahan sampah di lingkungan RT 05. '
-        'Warga akan diajarkan cara memilah sampah organik, anorganik, dan B3 dengan benar.\n\n'
-        'Selain itu akan ada demo pembuatan kompos dari sampah dapur.',
-    date: DateTime.now().subtract(const Duration(hours: 2)),
-    time: '08:00 - 12:00 WIB',
-    location: 'Balai RW 02, Kelurahan Menteng',
-    organizerName: 'Pengurus RT 05',
-    maxParticipants: 25,
-    participants: ['user1', 'user2', 'user3', 'user4', 'user5'],
-  ),
-  CleanUpEvent(
-    id: '4',
-    title: 'Clean Up Day - Taman Suropati',
-    description:
-        'Rangkaian kegiatan World Cleanup Day di Taman Suropati. '
-        'Mari bersama-sama menjaga taman kota agar tetap asri dan bersih untuk generasi mendatang.',
-    date: DateTime.now().subtract(const Duration(days: 5)),
-    time: '07:00 - 10:00 WIB',
-    location: 'Taman Suropati, Menteng, Jakarta Pusat',
-    locationCoords: '-6.1980, 106.8350',
-    organizerName: 'ZeroSampah Community',
-    maxParticipants: 40,
-    participants: [
-      'user1', 'user2', 'user3', 'user4', 'user5',
-      'user6', 'user7', 'user8', 'user9', 'user10',
-    ],
-    status: EventStatus.completed,
-  ),
-  CleanUpEvent(
-    id: '5',
-    title: 'Bersih Kampung Hijau',
-    description:
-        'Program rutin bulanan membersihkan lingkungan kampung dan menanam tanaman hijau. '
-        'Setiap peserta akan mendapatkan bibit tanaman untuk ditanam di rumah masing-masing.',
+        'Kegiatan pembersihan pantai bersama relawan lingkungan. Ajak keluarga dan teman-teman untuk ikut menjaga kebersihan pantai kita.',
     date: DateTime.now().add(const Duration(days: 14)),
-    time: '07:00 - 12:00 WIB',
-    location: 'Kampung Hijau, Tangerang Selatan',
-    organizerName: 'Karang Taruna Kampung Hijau',
-    maxParticipants: 35,
-    participants: [],
+    time: '07:00 - 11:00',
+    location: 'Pantai Indah Kapuk, Jakarta Utara',
+    organizerName: 'Beach Clean Community',
+    maxParticipants: 80,
+    participants: List.filled(32, 'user'),
+  ),
+  CleanUpEvent(
+    id: 'sample_3',
+    title: 'Bank Sampah Lingkungan RT 05',
+    description:
+        'Kegiatan pengumpulan dan pemilahan sampah warga. Dapatkan poin tambahan untuk setiap kg sampah yang dikumpulkan!',
+    date: DateTime.now().add(const Duration(days: 3)),
+    time: '16:00 - 18:00',
+    location: 'Halaman RT 05, Kelurahan Sukamaju',
+    organizerName: 'Pengurus RT 05',
+    maxParticipants: 30,
+    participants: List.filled(12, 'user'),
+  ),
+  CleanUpEvent(
+    id: 'sample_4',
+    title: 'Aksi Tanam Pohon Komunitas',
+    description:
+        'Tanam pohon untuk masa depan bumi yang lebih hijau. Setiap peserta akan mendapatkan sertifikat partisipasi dan bibit pohon gratis.',
+    date: DateTime.now().subtract(const Duration(days: 5)),
+    time: '08:00 - 12:00',
+    location: 'Taman Kota Hijau, Depok',
+    organizerName: 'Green Earth Indonesia',
+    maxParticipants: 100,
+    participants: List.filled(75, 'user'),
+  ),
+  CleanUpEvent(
+    id: 'sample_5',
+    title: 'Lomba Kreativitas Daur Ulang Sampah',
+    description:
+        'Lomba membuat karya kreatif dari barang bekas. Total hadiah jutaan rupiah menanti! Buka untuk umum, gratis pendaftaran.',
+    date: DateTime.now().add(const Duration(days: 21)),
+    time: '09:00 - 15:00',
+    location: 'Balai Kota, Jakarta Pusat',
+    organizerName: 'Dinas Lingkungan Hidup',
+    maxParticipants: 60,
+    participants: List.filled(25, 'user'),
   ),
 ];

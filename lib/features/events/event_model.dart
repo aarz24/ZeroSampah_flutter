@@ -30,6 +30,45 @@ class CleanUpEvent {
   })  : participants = participants ?? [],
         status = status ?? _calculateStatus(date);
 
+  /// Parses an event from the backend's `/api/events` JSON response.
+  /// Handles common field-name variations gracefully.
+  factory CleanUpEvent.fromJson(Map<String, dynamic> json) {
+    DateTime parseDate() {
+      final dateStr =
+          json['date']?.toString() ?? json['eventDate']?.toString();
+      if (dateStr != null) {
+        return DateTime.tryParse(dateStr) ?? DateTime.now();
+      }
+      final ts = json['dateTimestamp'];
+      if (ts is num) {
+        return DateTime.fromMillisecondsSinceEpoch(ts.toInt());
+      }
+      return DateTime.now();
+    }
+
+    return CleanUpEvent(
+      id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
+      title: json['title']?.toString() ?? json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      date: parseDate(),
+      time: json['time']?.toString() ?? json['eventTime']?.toString() ?? '',
+      location: json['location']?.toString() ?? '',
+      locationCoords:
+          json['locationCoords']?.toString() ?? json['coordinates']?.toString(),
+      organizerName: json['organizerName']?.toString() ??
+          json['organizer']?.toString() ??
+          'Unknown',
+      maxParticipants: (json['maxParticipants'] as num?)?.toInt() ??
+          (json['capacity'] as num?)?.toInt() ??
+          50,
+      participants: (json['participants'] as List<dynamic>?)
+              ?.map((p) => p.toString())
+              .toList() ??
+          [],
+      imageUrl: json['imageUrl']?.toString() ?? json['image']?.toString(),
+    );
+  }
+
   int get currentParticipants => participants.length;
   bool get isFull => currentParticipants >= maxParticipants;
 

@@ -11,6 +11,8 @@ import '../reports/report_screen.dart';
 import '../ai_chat/ai_chat_screen.dart';
 import '../events/events_screen.dart';
 import '../maps/maps_screen.dart';
+import '../leaderboard/leaderboard_screen.dart';
+import '../rewards/rewards_screen.dart';
 import '../events/event_model.dart';
 import '../events/event_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -59,6 +61,8 @@ class HomeScreen extends ConsumerWidget {
       ReportScreen(),
       EventsScreen(),
       MapsScreen(),
+      LeaderboardScreen(),
+      RewardsScreen(),
     ];
 
     return Scaffold(
@@ -94,6 +98,16 @@ class HomeScreen extends ConsumerWidget {
             selectedIcon: Icon(Icons.map),
             label: 'Peta',
           ),
+          NavigationDestination(
+            icon: Icon(Icons.emoji_events_outlined),
+            selectedIcon: Icon(Icons.emoji_events),
+            label: 'Peringkat',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.redeem_outlined),
+            selectedIcon: Icon(Icons.redeem),
+            label: 'Hadiah',
+          ),
         ],
       ),
     );
@@ -128,6 +142,7 @@ class _DashboardPage extends ConsumerWidget {
           child: RefreshIndicator(
             color: AppColors.green600,
             onRefresh: () async {
+              ref.read(eventsProvider.notifier).refresh();
               if (userId != null) {
                 ref.invalidate(userStatsProvider(userId));
                 await ref.read(userStatsProvider(userId).future);
@@ -768,34 +783,38 @@ class _RecyclingGuide extends StatelessWidget {
             ),
           ),
           for (final item in items)
-            Theme(
-              data:
-                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: item.color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+            Material(
+              type: MaterialType.transparency,
+              child: Theme(
+                data:
+                    Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: item.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(item.icon, color: item.color, size: 22),
                   ),
-                  child: Icon(item.icon, color: item.color, size: 22),
+                  title: Text(item.name,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.green900)),
+                  childrenPadding:
+                      const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(item.desc,
+                          style: TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: Colors.grey[700])),
+                    ),
+                  ],
                 ),
-                title: Text(item.name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.green900)),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(item.desc,
-                        style: TextStyle(
-                            fontSize: 13,
-                            height: 1.5,
-                            color: Colors.grey[700])),
-                  ),
-                ],
               ),
             ),
           const SizedBox(height: 6),

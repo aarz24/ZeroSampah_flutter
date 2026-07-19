@@ -17,18 +17,30 @@ class ReportService {
     required String wasteType,
     required String amount,
     required String imageUrl,
+    String? afterImageUrl,
+    Map<String, dynamic>? verificationResult,
   }) async {
     try {
+      final data = <String, dynamic>{
+        'userId': userId,
+        'location': location,
+        'wasteType': wasteType,
+        'amount': amount,
+        'imageUrl': imageUrl,
+        'verificationResult': verificationResult,
+      };
+      if (afterImageUrl != null) {
+        data['afterImageUrl'] = afterImageUrl;
+      }
+
+      // Images (base64) can be large, so allow extra time for upload + processing.
       final response = await _dio.post(
         '/api/reports',
-        data: {
-          'userId': userId,
-          'location': location,
-          'wasteType': wasteType,
-          'amount': amount,
-          'imageUrl': imageUrl,
-          'verificationResult': null,
-        },
+        data: data,
+        options: Options(
+          sendTimeout: const Duration(seconds: 60),
+          receiveTimeout: const Duration(seconds: 60),
+        ),
       );
 
       if (response.statusCode != 200 && response.statusCode != 201) {

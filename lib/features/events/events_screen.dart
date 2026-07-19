@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_theme.dart';
 import 'event_model.dart';
 import 'event_service.dart';
 import 'event_detail_screen.dart';
@@ -12,15 +13,18 @@ class EventsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(filteredEventsProvider);
     final currentFilter = ref.watch(eventFilterProvider);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Event Kerja Bakti'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline),
+            icon: const Icon(Icons.refresh, size: 20),
+            tooltip: 'Segarkan',
+            onPressed: () => ref.read(eventsProvider.notifier).refresh(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline, size: 22),
             tooltip: 'Buat Event',
             onPressed: () {
               Navigator.of(context).push(
@@ -30,58 +34,120 @@ class EventsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Filter chips
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: EventFilter.values.map((filter) {
-                  final isSelected = currentFilter == filter;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      selected: isSelected,
-                      label: Text(_filterLabel(filter)),
-                      onSelected: (_) {
-                        ref.read(eventFilterProvider.notifier).set(filter);
-                      },
-                      selectedColor: colorScheme.primaryContainer,
-                      checkmarkColor: colorScheme.primary,
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.pageGradient),
+        child: Column(
+          children: [
+            // ── Header section ──
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.green100,
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                  );
-                }).toList(),
+                    child: const Text(
+                      'EVENT KOMUNITAS',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.green800,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Jelajahi Aksi Bersih',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.green900,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Ikuti kegiatan pembersihan lingkungan bersama warga',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
 
-          // Events list
-          Expanded(
-            child: events.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.event_busy, size: 64, color: Colors.grey[400]),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Belum ada event',
-                          style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            // ── Filter chips ──
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: EventFilter.values.map((filter) {
+                    final isSelected = currentFilter == filter;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () {
+                          ref.read(eventFilterProvider.notifier).set(filter);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.green600
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.green600
+                                  : AppColors.green100,
+                            ),
+                          ),
+                          child: Text(
+                            _filterLabel(filter),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.green800,
+                            ),
+                          ),
                         ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: events.length,
-                    itemBuilder: (context, index) {
-                      return _EventCard(event: events[index]);
-                    },
-                  ),
-          ),
-        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+
+            // ── Events list ──
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.green600,
+                onRefresh: () => ref.read(eventsProvider.notifier).refresh(),
+                child: events.isEmpty
+                    ? _buildEmptyState(context)
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                        itemCount: events.length,
+                        itemBuilder: (context, index) {
+                          return _EventCard(event: events[index]);
+                        },
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -89,9 +155,49 @@ class EventsScreen extends ConsumerWidget {
             MaterialPageRoute(builder: (_) => const CreateEventScreen()),
           );
         },
-        icon: const Icon(Icons.add),
-        label: const Text('Buat Event'),
+        backgroundColor: AppColors.green600,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add, size: 20),
+        label: const Text(
+          'Buat Event',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
       ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return ListView(
+      children: [
+        SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+        Center(
+          child: Column(
+            children: [
+              Icon(Icons.event_busy,
+                  size: 56, color: AppColors.green400),
+              const SizedBox(height: 16),
+              const Text(
+                'Belum Ada Acara Tersedia',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.green900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Jadilah yang pertama! Buat acara pembersihan\nlingkungan dan ajak komunitas untuk bergabung',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.grey.shade500,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -100,14 +206,16 @@ class EventsScreen extends ConsumerWidget {
       case EventFilter.all:
         return 'Semua';
       case EventFilter.upcoming:
-        return '📅 Mendatang';
+        return 'Mendatang';
       case EventFilter.ongoing:
-        return '🟢 Berlangsung';
+        return 'Berlangsung';
       case EventFilter.completed:
-        return '✅ Selesai';
+        return 'Selesai';
     }
   }
 }
+
+// ─── Event Card ──────────────────────────────────────────────────
 
 class _EventCard extends StatelessWidget {
   final CleanUpEvent event;
@@ -116,169 +224,269 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      clipBehavior: Clip.antiAlias,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => EventDetailScreen(eventId: event.id),
-            ),
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with gradient
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: event.status == EventStatus.completed
-                      ? [Colors.grey.shade600, Colors.grey.shade400]
-                      : [colorScheme.primary, colorScheme.tertiary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.green100),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.green600.withValues(alpha: 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => EventDetailScreen(eventId: event.id),
+              ),
+            );
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Card header ──
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Date block
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.logoGradient,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${event.date.day}',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            _monthShort(event.date.month),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Title + organizer
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.green900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(Icons.person_outline,
+                                  size: 14, color: AppColors.green600),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  event.organizerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Status badge
+                    _StatusBadge(status: event.status),
+                  ],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          event.title,
-                          style: const TextStyle(
-                            fontSize: 18,
+
+              // Divider
+              Container(
+                  height: 1, color: AppColors.green100.withValues(alpha: 0.5)),
+
+              // ── Info section ──
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: Column(
+                  children: [
+                    _InfoRow(
+                      icon: Icons.access_time,
+                      text: '${_formatDate(event.date)} • ${event.time}',
+                    ),
+                    const SizedBox(height: 8),
+                    _InfoRow(
+                      icon: Icons.location_on_outlined,
+                      text: event.location,
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Participant bar
+                    Row(
+                      children: [
+                        Icon(Icons.people_outline,
+                            size: 16, color: AppColors.green600),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: event.currentParticipants /
+                                  event.maxParticipants,
+                              minHeight: 8,
+                              backgroundColor: AppColors.green50,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                event.isFull
+                                    ? Colors.red.shade400
+                                    : AppColors.green500,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '${event.currentParticipants}/${event.maxParticipants}',
+                          style: TextStyle(
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: event.isFull
+                                ? Colors.red.shade400
+                                : AppColors.green700,
                           ),
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(event.statusIcon, size: 14, color: Colors.white),
-                            const SizedBox(width: 4),
-                            Text(
-                              event.statusLabel,
-                              style: const TextStyle(color: Colors.white, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    event.organizerName,
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13),
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-
-            // Body
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  _InfoRow(
-                    icon: Icons.calendar_today,
-                    text: _formatDate(event.date),
-                    iconColor: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 6),
-                  _InfoRow(
-                    icon: Icons.access_time,
-                    text: event.time,
-                    iconColor: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 6),
-                  _InfoRow(
-                    icon: Icons.location_on_outlined,
-                    text: event.location,
-                    iconColor: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Participant bar
-                  Row(
-                    children: [
-                      Icon(Icons.people_outline, size: 18, color: Colors.grey[600]),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: event.currentParticipants / event.maxParticipants,
-                            minHeight: 6,
-                            backgroundColor: Colors.grey[200],
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              event.isFull ? Colors.red : colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${event.currentParticipants}/${event.maxParticipants}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: event.isFull ? Colors.red : Colors.grey[700],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
+  String _monthShort(int month) {
+    const months = [
+      '', 'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN',
+      'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'
+    ];
+    return months[month];
+  }
+
   String _formatDate(DateTime date) {
     const months = [
-      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
     ];
-    const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    return '${days[date.weekday - 1]}, ${date.day} ${months[date.month]} ${date.year}';
+    return '${date.day} ${months[date.month]} ${date.year}';
   }
 }
+
+// ─── Status Badge ────────────────────────────────────────────────
+
+class _StatusBadge extends StatelessWidget {
+  final EventStatus status;
+
+  const _StatusBadge({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    Color bgColor;
+    Color textColor;
+    String label;
+
+    switch (status) {
+      case EventStatus.upcoming:
+        bgColor = Colors.orange.shade50;
+        textColor = Colors.orange.shade700;
+        label = 'Mendatang';
+        break;
+      case EventStatus.ongoing:
+        bgColor = AppColors.green100;
+        textColor = AppColors.green700;
+        label = 'Berlangsung';
+        break;
+      case EventStatus.completed:
+        bgColor = Colors.grey.shade100;
+        textColor = Colors.grey.shade600;
+        label = 'Selesai';
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Info Row ────────────────────────────────────────────────────
 
 class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String text;
-  final Color iconColor;
 
-  const _InfoRow({required this.icon, required this.text, required this.iconColor});
+  const _InfoRow({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: iconColor),
+        Icon(icon, size: 16, color: AppColors.green600),
         const SizedBox(width: 8),
-        Flexible(
-          child: Text(text, style: const TextStyle(fontSize: 13)),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade600,
+            ),
+          ),
         ),
       ],
     );
