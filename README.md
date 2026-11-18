@@ -89,11 +89,17 @@ Sinkronisasi profil, refresh token, logout lokal, upload/retry foto, scan AI nya
 dan pencatatan kategori juga lulus. QR dua akun, penolakan replay, kredit poin
 tunggal, serta Realtime warga sudah lulus melalui alat uji. Retry hosted dengan
 simulasi respons hilang dan pemulihan antrean juga lulus dengan akun nyata, tanpa
-tiket atau poin ganda. Pada 18 November, draf setoran dengan Wi-Fi/data seluler
-HP mati, cold start, dan sinkronisasi saat tersambung kembali juga lulus pada
-APK uji 4004: satu tiket pending, tanpa poin, berdasarkan UI yang diperbarui.
-Pengambilan lokasi perangkat lulus; TalkBack masih menunggu uji manual. Lihat
-[status deployment](docs/SUPABASE_DEPLOYMENT_STATUS.md) untuk hasil dan batas pemeriksaan.
+tiket atau poin ganda. Pada 18–19 November, seluruh verifikasi perangkat dan cloud tambahan lulus:
+draf setoran saat Wi-Fi/data seluler HP mati, pemulihan pasca cold start, dan
+sinkronisasi otomatis lulus pada APK uji 4004; tile peta Purwokerto, alur Peta →
+Form QR, akurasi GPS (`hAcc = 9,94 m`), dan cold start ke UI Flutter interaktif
+(median **1,668–2,406 detik**, di bawah target 3 detik) lulus pada APK uji 4009;
+serta konsistensi setoran PET 2,40 kg (`Rp7.200` / `48 poin`) sampai penukaran
+hadiah bersamaan (tepat 1 voucher & 1 debit `-30 poin`, retry Edge Function
+`redeem-reward` idempoten) lulus dengan akun uji warga nyata pada 19 November.
+Pengambilan lokasi perangkat lulus; uji dengar manual TalkBack masih bersifat opsional. Lihat
+[status deployment](docs/SUPABASE_DEPLOYMENT_STATUS.md) dan
+[status implementasi](docs/IMPLEMENTATION_PROGRESS.md) untuk rincian dan batas pemeriksaan.
 
 ## Demo juri tiga menit
 

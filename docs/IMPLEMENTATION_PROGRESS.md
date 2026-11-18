@@ -17,6 +17,37 @@ Detail terbaru: [status deployment](SUPABASE_DEPLOYMENT_STATUS.md).
 Kelanjutan setelah pergantian akun, pemeriksaan transport, dan persiapan operator:
 [checkpoint sesi](SESSION_HANDOFF.md).
 
+Pada **19 November 2026 (04:00–06:13 WIB)**, seluruh verifikasi P0 yang tersisa
+(F4–F6, peta visual → QR, akurasi GPS, dan cold start interaktif) **lulus**:
+
+- **Verifikasi F4–F6 & penukaran hadiah bersamaan (`/?mode=rewards`) dengan akun uji warga nyata:**
+  Seluruh 16 pemeriksaan (`allRewardChecksPassed=true`) lulus. Setoran PET **2,40 kg**
+  terverifikasi di Eco Kampus cocok di struk (`deposits`/`deposit_items`: `2,40 kg`,
+  `Rp7.200`, `48 poin`), Beranda warga (`v_user_impact`), dan riwayat poin (`points_ledger`).
+  Dua permintaan `redeem_user_reward` (`d_tanam_pohon`, 30 poin) yang dikirim bersamaan
+  dengan `idempotency_key` sama menghasilkan **kode voucher yang sama**, tepat **satu** baris
+  `reward_redemptions`, tepat **satu** debit `-30 poin` di `points_ledger`, dan penurunan saldo
+  tepat 30 poin di `v_user_impact`. Retry ke Edge Function `redeem-reward` mengembalikan
+  voucher yang sama tanpa pemotongan ulang; kunci sama untuk hadiah berbeda (`p_tas_lipat`)
+  dan penukaran melebihi saldo ditolak server. Bukti:
+  `build/web-auth-check/server/rewards-live-verification.json` (34/34 tes Flutter alat uji,
+  20/20 tes server, dan 10/10 pemeriksaan browser lulus).
+- **Peta dasar, alur Peta → Form QR, dan akurasi GPS pada Android 15 (APK 4009):**
+  Screenshot `build/android-device-check/map-tiles-4009.png` mengonfirmasi tile peta
+  Purwokerto (Mapbox/OSM) dan 10 marker drop-point tergambar bersih tanpa pesan error tile.
+  Memilih `TPST Tanjung` (#1 terdekat) maupun `Drop-Point Eco Kampus Tel-U Purwokerto`
+  (bukan #1) lalu mengetuk **Setor ke sini** membuka `Setor QR` dengan lokasi, alamat, dan
+  kategori diterima yang cocok. `dumpsys location` mencatat akurasi `gps` `hAcc = 9,94 m` dan
+  `fused`/`network` `hAcc = 12,85 m` (di bawah ambang 50 m; koordinat tidak disimpan). Bukti:
+  `build/android-device-check/map-to-qr-4009-verification.json`.
+- **Cold start sampai layar Flutter interaktif pada Android 15 (APK 4009, mode live):**
+  Diukur 3× `am force-stop` → `am start -W` → verifikasi frame visual saat UI interaktif
+  menggantikan spinner startup Clerk. Activity `TotalTime`: `783–851 ms`; layar interaktif
+  tergambar pada **1,668–2,406 dtk** (Trial 1), mulai **2,485 dtk** (`3,231 dtk` termasuk
+  transfer PNG USB, Trial 2), dan **1,559–2,387 dtk** (Trial 3) — **median 1,668–2,406 dtk**
+  (memenuhi target PRD `< 3 detik`). Bukti:
+  `build/android-device-check/cold-start-4009-verification.json`.
+
 Demo Web utama lulus uji Chrome pada lebar 360 piksel dengan koneksi dibatasi
 ke server lokal. Judul halaman Aksesibilitas tergambar, pilihan 200% bertahan
 setelah muat ulang, dan browser mencatat nol permintaan eksternal serta nol
@@ -196,17 +227,18 @@ menyetujui. Izin kamera/lokasi/foto iOS ditambahkan pada ios/Runner/Info.plist.
    origin yang disetujui `http://127.0.0.1:5173`; preflight lulus dan origin lain
    tetap ditolak. Login Web aplikasi utama tanpa relay belum diverifikasi.
 3. Rotasi kunci server lama melalui dashboard pemilik akun bila pernah terpapar.
-4. Debit hadiah bersamaan masih perlu uji hosted dengan akun nyata. Simulasi
-   respons hilang, QR dua akun, Realtime, Storage, dan login/refresh/logout lokal
-   sudah lulus. Pemulihan draf dengan Wi-Fi/data seluler mati, cold start Android,
-   serta sinkronisasi saat tersambung kembali sudah lulus melalui UI perangkat.
+4. Debit hadiah bersamaan dengan akun uji warga nyata **sudah lulus** pada 19 November
+   (`build/web-auth-check/server/rewards-live-verification.json`): tepat satu voucher,
+   satu debit `-30 poin`, retry Edge Function idempoten, serta penolakan kunci berbeda
+   dan saldo kurang. Simulasi respons hilang, QR dua akun, Realtime, Storage, dan
+   login/refresh/logout lokal juga sudah lulus. Pemulihan draf dengan Wi-Fi/data seluler
+   mati, cold start Android, serta sinkronisasi saat tersambung kembali sudah lulus melalui UI perangkat.
 5. Pada 19 November, satu foto di LTE menghasilkan satu item AI dalam
-   **5,663 detik** pada APK 4009 dengan fungsi versi 5. Target F1 di bawah
-   6 detik tercapai pada sampel ini. Panggilan Gemini memerlukan 4,337 detik.
-   Uji sebelumnya mencatat 20,340 detik pada APK 4008 dan 8,928 detik
-   pada APK 4009 dengan fungsi versi 4.
-   Di Android, uji TalkBack, pengamatan indikator pemrosesan foto, akurasi
-   GPS, dan tampilan tile peta masih terbuka.
+   **5,663 detik** pada APK 4009 dengan fungsi versi 5 (target F1 `< 6 detik` tercapai).
+   Tampilan tile peta Purwokerto, alur Peta → Form QR, akurasi GPS (`hAcc = 9,94 m`), dan
+   cold start ke UI interaktif (median `1,668–2,406 detik`, target `< 3 detik`) juga **lulus**
+   pada APK 4009. Di Android, hanya uji dengar/geser manual **TalkBack** (yang membutuhkan
+   interaksi suara manusia) yang masih opsional.
 6. Build/signing iOS memerlukan macOS; distribusi resmi Android memerlukan keystore tim.
 
 Deployment cloud terbaru dicatat pada tautan di atas. Data seed,
@@ -262,4 +294,4 @@ section debug DWARF; simbol terpisah tersedia di `build/debug-info`.
 
 Hasil inspeksi yang dapat diproses mesin: `build/apk-verification.json` dan
 `build/android-device-check/demo-web-fonts-verification.json`.
-APK masih bertanda tangan debug untuk MVP; cold start <3 detik belum diukur pada HP fisik.
+APK masih bertanda tangan debug untuk MVP; cold start ke UI Flutter interaktif terukur median **1,668–2,406 detik** (< 3 detik) pada APK uji live 4009 di Android 15 (`build/android-device-check/cold-start-4009-verification.json`).

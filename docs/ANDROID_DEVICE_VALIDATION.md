@@ -45,6 +45,30 @@ uji terkonfirmasi berada di depan.
 
 ## Urutan pemeriksaan
 
+### Peta dasar, alur Peta → Setor QR, akurasi GPS, dan Cold Start pada APK 4009 — 19 November 2026
+
+1. **Tile peta & alur Peta → Form QR (`04:03–04:08 WIB`):**
+   - Screenshot `build/android-device-check/map-tiles-4009.png` mengonfirmasi peta jalan
+     Purwokerto (Mapbox/OSM) dan seluruh **10 marker drop-point** tergambar tanpa pesan error tile.
+   - Memilih `TPST Tanjung` (#1 terdekat) → **Setor ke sini** membuka `Setor QR` dengan tujuan
+     `TPST Tanjung` (`Tanjung, Purwokerto Selatan`, 9 kategori diterima) terisi otomatis.
+   - Memilih `Drop-Point Eco Kampus Tel-U Purwokerto` (bukan #1 terdekat) → **Setor ke sini**
+     membuka `Setor QR` dengan tujuan `Drop-Point Eco Kampus Tel-U Purwokerto` (`D.I. Panjaitan,
+     Purwokerto`, 6 kategori diterima) terisi otomatis.
+   - `dumpsys location` mencatat sampel akurasi horizontal `gps` `hAcc = 9,94 m` dan
+     `fused`/`network` `hAcc = 12,85 m` (koordinat dan nilai jarak tidak disimpan).
+   - Bukti: `build/android-device-check/map-to-qr-4009-verification.json`.
+
+2. **Cold start sampai layar Flutter interaktif (`04:07 WIB`):**
+   - Diukur 3× `am force-stop` → `am start -W` → polling `screencap` visual sampai tampilan
+     interaktif (`Scan setoran` + `Buka kamera pemindai`) menggantikan spinner startup Clerk.
+   - Trial 1: Activity `851 ms`, layar interaktif terkonfirmasi pada **`1,668–2,406 dtk`**.
+   - Trial 2: Activity `826 ms`, capture frame interaktif mulai **`2,485 dtk`** (`3,231 dtk` selesai transfer PNG USB).
+   - Trial 3: Activity `783 ms`, layar interaktif terkonfirmasi pada **`1,559–2,387 dtk`**.
+   - **Median: `1,668–2,406 dtk`**, memenuhi target PRD `< 3 detik`.
+   - Bukti: `build/android-device-check/cold-start-4009-verification.json` dan
+     `cold-start-ready-trial1.png`–`trial3.png`.
+
 ### Pilah AI versi 5 di LTE
 
 Pada **19 November sekitar 03:15 WIB**, APK 4009 di Android 15 menampilkan
