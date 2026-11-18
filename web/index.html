@@ -31,7 +31,8 @@
 
   <title>zerosampah_flutter</title>
   <link rel="manifest" href="manifest.json">
-  <script src="https://github.com/corbado/flutter-passkeys/releases/download/2.4.0/bundle.js"></script>
+  <!-- passkeys_web registers this helper before Flutter starts, including in demo mode. -->
+  <script src="vendor/passkeys-2.4.0.js"></script>
 </head>
 <body>
   <!--

@@ -7,7 +7,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Zerosampah Flutter</string>
+	<string>ZeroSampah</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera digunakan untuk mengenali sampah, memindai QR setoran, dan mencatat bukti pembersihan.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pilih foto sampah untuk panduan pemilahan dan laporan lingkungan.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lokasi membantu menemukan drop-point terdekat dan memeriksa lokasi foto pembersihan.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

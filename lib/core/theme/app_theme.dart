@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Brand palette mirroring the ZeroSampah web app
 /// (Tailwind green / emerald / teal / lime).
@@ -28,7 +28,7 @@ class AppColors {
 
   /// Primary CTA / brand gradient (green-600 -> emerald-500 -> teal-500).
   static const brandGradient = LinearGradient(
-    colors: [green600, emerald500, teal500],
+    colors: [green800, emerald700, Color(0xFF115E59)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
@@ -57,20 +57,46 @@ class AppColors {
 
 class AppTheme {
   AppTheme._();
+  static ThemeData get highContrast => light.copyWith(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.green900,
+      contrastLevel: 1,
+      primary: AppColors.green900,
+      onPrimary: Colors.white,
+    ),
+    scaffoldBackgroundColor: Colors.white,
+  );
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.green600,
-      primary: AppColors.green600,
-      secondary: AppColors.emerald500,
+      primary: AppColors.green700,
+      secondary: AppColors.emerald700,
       tertiary: AppColors.teal500,
       brightness: Brightness.light,
     );
 
-    final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+    final base = ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      fontFamily: kIsWeb ? 'Roboto' : null,
+    );
 
     return base.copyWith(
-      textTheme: GoogleFonts.interTextTheme(base.textTheme),
+      textTheme: base.textTheme,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
       scaffoldBackgroundColor: Colors.white,
       appBarTheme: const AppBarTheme(
         centerTitle: true,
@@ -106,7 +132,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.green600,
+          minimumSize: const Size(48, 48),
+          backgroundColor: AppColors.green700,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
@@ -121,7 +148,7 @@ class AppTheme {
         elevation: 3,
         surfaceTintColor: Colors.white,
         labelTextStyle: WidgetStatePropertyAll(
-          GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600),
+          TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -172,7 +199,7 @@ class GradientButton extends StatelessWidget {
             padding: padding,
             child: Center(
               child: DefaultTextStyle.merge(
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,

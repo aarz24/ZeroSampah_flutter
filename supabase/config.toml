@@ -1,0 +1,11 @@
+# Local Clerk configuration. Hosted Third-Party Auth must also be enabled in
+# the dashboard; config diff/pull alone does not verify that integration.
+[auth.third_party.clerk]
+enabled = true
+domain = "live-drake-63.clerk.accounts.dev"
+
+# These endpoints validate Clerk signatures using trusted issuer JWKS in code.
+[functions.ai-waste-scan]
+verify_jwt = false
+[functions.redeem-reward]
+verify_jwt = false

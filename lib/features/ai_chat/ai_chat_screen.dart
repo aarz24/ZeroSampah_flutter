@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'gemini_service.dart';
+import '../../core/utils/image_optimizer.dart';
 
 class AiChatScreen extends ConsumerStatefulWidget {
   const AiChatScreen({super.key});
@@ -17,10 +17,28 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
   bool _isLoading = false;
 
   static const _quickActions = [
-    {'icon': Icons.search, 'label': 'Identifikasi Sampah', 'prompt': 'Bagaimana cara mengidentifikasi jenis-jenis sampah dengan benar?'},
-    {'icon': Icons.recycling, 'label': 'Tips Daur Ulang', 'prompt': 'Berikan tips praktis mendaur ulang sampah di rumah'},
-    {'icon': Icons.eco, 'label': 'Dampak Lingkungan', 'prompt': 'Jelaskan dampak sampah terhadap lingkungan dan cara mengatasinya'},
-    {'icon': Icons.compost, 'label': 'Buat Kompos', 'prompt': 'Bagaimana cara membuat kompos dari sampah dapur?'},
+    {
+      'icon': Icons.search,
+      'label': 'Identifikasi Sampah',
+      'prompt':
+          'Bagaimana cara mengidentifikasi jenis-jenis sampah dengan benar?',
+    },
+    {
+      'icon': Icons.recycling,
+      'label': 'Tips Daur Ulang',
+      'prompt': 'Berikan tips praktis mendaur ulang sampah di rumah',
+    },
+    {
+      'icon': Icons.eco,
+      'label': 'Dampak Lingkungan',
+      'prompt':
+          'Jelaskan dampak sampah terhadap lingkungan dan cara mengatasinya',
+    },
+    {
+      'icon': Icons.compost,
+      'label': 'Buat Kompos',
+      'prompt': 'Bagaimana cara membuat kompos dari sampah dapur?',
+    },
   ];
 
   @override
@@ -30,9 +48,12 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final messages = ref.read(chatMessagesProvider);
       if (messages.isEmpty) {
-        ref.read(chatMessagesProvider.notifier).addMessage(
+        ref
+            .read(chatMessagesProvider.notifier)
+            .addMessage(
               ChatMessage(
-                text: 'Halo! 👋 Saya **EcoBot**, asisten AI pengelolaan sampah.\n\n'
+                text:
+                    'Halo! 👋 Saya **EcoBot**, asisten AI pengelolaan sampah.\n\n'
                     'Saya bisa membantu kamu:\n'
                     '🔍 Mengidentifikasi jenis sampah\n'
                     '♻️ Tips daur ulang\n'
@@ -49,6 +70,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
   void _scrollToBottom() {
     if (_scrollController.hasClients) {
       Future.delayed(const Duration(milliseconds: 100), () {
+        if (!mounted || !_scrollController.hasClients) return;
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
           duration: const Duration(milliseconds: 300),
@@ -71,29 +93,45 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
     final gemini = ref.read(geminiServiceProvider);
     final response = await gemini.sendMessage(text);
 
+    if (!mounted) return;
     notifier.addMessage(ChatMessage(text: response, isUser: false));
     setState(() => _isLoading = false);
     _scrollToBottom();
   }
 
   Future<void> _sendImage() async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(source: ImageSource.camera, imageQuality: 70);
-    if (image == null) return;
+    CapturedPhotoMeta? image;
+    try {
+      image = await ImageOptimizer.pickAndOptimizeImage(
+        source: ImageSource.camera,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Foto belum dapat dibuka. Coba ambil ulang.'),
+          ),
+        );
+      }
+    }
+    if (image == null || !mounted) return;
 
     final notifier = ref.read(chatMessagesProvider.notifier);
-    notifier.addMessage(ChatMessage(
-      text: '📸 Menganalisis gambar sampah...',
-      isUser: true,
-      imagePath: image.path,
-    ));
+    notifier.addMessage(
+      ChatMessage(
+        text: '📸 Menganalisis gambar sampah...',
+        isUser: true,
+        imageBytes: image.bytes,
+      ),
+    );
     _scrollToBottom();
 
     setState(() => _isLoading = true);
 
     final gemini = ref.read(geminiServiceProvider);
-    final response = await gemini.analyzeImage(image);
+    final response = await gemini.analyzeImage(image.file);
 
+    if (!mounted) return;
     notifier.addMessage(ChatMessage(text: response, isUser: false));
     setState(() => _isLoading = false);
     _scrollToBottom();
@@ -118,7 +156,10 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('EcoBot', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  'EcoBot',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
                 Text('Asisten AI Sampah', style: TextStyle(fontSize: 11)),
               ],
             ),
@@ -131,9 +172,12 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
             onPressed: () {
               ref.read(chatMessagesProvider.notifier).clear();
               // Re-add welcome message
-              ref.read(chatMessagesProvider.notifier).addMessage(
+              ref
+                  .read(chatMessagesProvider.notifier)
+                  .addMessage(
                     ChatMessage(
-                      text: 'Halo! 👋 Saya **EcoBot**, asisten AI pengelolaan sampah.\n\n'
+                      text:
+                          'Halo! 👋 Saya **EcoBot**, asisten AI pengelolaan sampah.\n\n'
                           'Tanya apa saja atau kirim foto sampah!',
                       isUser: false,
                     ),
@@ -157,7 +201,10 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                   final action = _quickActions[index];
                   return ActionChip(
                     avatar: Icon(action['icon'] as IconData, size: 18),
-                    label: Text(action['label'] as String, style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      action['label'] as String,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     onPressed: () => _sendMessage(action['prompt'] as String),
                     backgroundColor: colorScheme.secondaryContainer,
                   );
@@ -201,7 +248,10 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
             child: Row(
               children: [
                 IconButton(
-                  icon: Icon(Icons.camera_alt_outlined, color: colorScheme.primary),
+                  icon: Icon(
+                    Icons.camera_alt_outlined,
+                    color: colorScheme.primary,
+                  ),
                   tooltip: 'Foto sampah',
                   onPressed: _isLoading ? null : _sendImage,
                 ),
@@ -211,12 +261,17 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                     decoration: InputDecoration(
                       hintText: 'Tanya tentang sampah...',
                       filled: true,
-                      fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      fillColor: colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.5,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                         borderSide: BorderSide.none,
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       isDense: true,
                     ),
                     textInputAction: TextInputAction.send,
@@ -227,7 +282,9 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                 const SizedBox(width: 4),
                 IconButton.filled(
                   icon: const Icon(Icons.send_rounded, size: 20),
-                  onPressed: _isLoading ? null : () => _sendMessage(_messageController.text),
+                  onPressed: _isLoading
+                      ? null
+                      : () => _sendMessage(_messageController.text),
                 ),
               ],
             ),
@@ -242,7 +299,9 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
@@ -256,7 +315,9 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: isUser ? colorScheme.primary : colorScheme.secondaryContainer,
+                color: isUser
+                    ? colorScheme.primary
+                    : colorScheme.secondaryContainer,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -267,11 +328,11 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (message.imagePath != null) ...[
+                  if (message.imageBytes != null) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.file(
-                        File(message.imagePath!),
+                      child: Image.memory(
+                        message.imageBytes!,
                         height: 150,
                         width: double.infinity,
                         fit: BoxFit.cover,
@@ -282,7 +343,9 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                   Text(
                     message.text,
                     style: TextStyle(
-                      color: isUser ? colorScheme.onPrimary : colorScheme.onSecondaryContainer,
+                      color: isUser
+                          ? colorScheme.onPrimary
+                          : colorScheme.onSecondaryContainer,
                       fontSize: 14,
                     ),
                   ),

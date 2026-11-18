@@ -1,11 +1,15 @@
-import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:clerk_flutter/clerk_flutter.dart';
+import '../../core/auth/user_role_provider.dart';
+import '../../core/offline/offline_queue_service.dart';
+import '../../core/utils/image_optimizer.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/config/env_config.dart';
+import '../../core/services/points_ledger_service.dart';
+import 'package:uuid/uuid.dart';
 import '../ai_chat/gemini_service.dart';
 import '../reports/report_service.dart';
 import 'waste_detection_models.dart';
@@ -21,136 +25,189 @@ class CleanupVerificationScreen extends ConsumerStatefulWidget {
 class _CleanupVerificationScreenState
     extends ConsumerState<CleanupVerificationScreen> {
   int _currentStep = 0; // 0=before, 1=cleaning, 2=after, 3=results
-  XFile? _beforeImage;
-  XFile? _afterImage;
+  CapturedPhotoMeta? _beforeImage;
+  CapturedPhotoMeta? _afterImage;
   WasteDetectionResult? _detectionResult;
   CleanupVerificationResult? _verificationResult;
   bool _isAnalyzing = false;
   bool _isSubmitting = false;
   String _location = '';
+  String _submissionId = const Uuid().v4();
+  CleanupEvidence? get _evidence => _beforeImage == null || _afterImage == null
+      ? null
+      : CleanupEvidence.evaluate(_beforeImage!, _afterImage!);
 
   // ── Image capture ──────────────────────────────────────────────
 
+  Future<CapturedPhotoMeta?> _capturePhoto() async {
+    // Ask before opening the camera; ImageOptimizer records a fresh GPS fix
+    // after the shutter returns. A missing fix remains explicit evidence.
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled().timeout(
+        const Duration(seconds: 4),
+      );
+      if (enabled) {
+        final permission = await Geolocator.checkPermission().timeout(
+          const Duration(seconds: 4),
+        );
+        if (permission == LocationPermission.denied) {
+          await Geolocator.requestPermission().timeout(
+            const Duration(seconds: 30),
+          );
+        }
+      }
+    } catch (_) {
+      // Taking a photo is still useful when GPS is unavailable.
+    }
+    if (!mounted) return null;
+    try {
+      return await ImageOptimizer.pickAndOptimizeImage(
+        source: ImageSource.camera,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Foto belum dapat dibuka. Coba ambil ulang.'),
+          ),
+        );
+      }
+      return null;
+    }
+  }
+
   Future<void> _takeBeforePhoto() async {
-    final picker = ImagePicker();
-    final image =
-        await picker.pickImage(source: ImageSource.camera, imageQuality: 40);
-    if (image == null) return;
-
-    setState(() {
-      _beforeImage = image;
-      _detectionResult = null;
-      _isAnalyzing = true;
-    });
-
-    // Capture location in parallel with AI analysis
-    _captureLocation();
-
-    final gemini = ref.read(geminiServiceProvider);
-    final result = await gemini.detectWaste(image);
-
-    if (mounted) {
+    if (_isAnalyzing || _isSubmitting) return;
+    setState(() => _isAnalyzing = true);
+    try {
+      final image = await _capturePhoto();
+      if (image == null || !mounted) return;
       setState(() {
-        _detectionResult = result;
-        _isAnalyzing = false;
+        _beforeImage = image;
+        _afterImage = null;
+        _verificationResult = null;
+        _submissionId = const Uuid().v4();
+        _detectionResult = null;
+        final position = image.gpsPosition;
+        _location = position == null
+            ? ''
+            : '${position.latitude}, ${position.longitude}';
       });
+      final result = await ref
+          .read(geminiServiceProvider)
+          .detectWaste(image.file);
+      if (mounted) setState(() => _detectionResult = result);
+    } finally {
+      if (mounted) setState(() => _isAnalyzing = false);
     }
   }
 
   Future<void> _takeAfterPhoto() async {
-    final picker = ImagePicker();
-    final image =
-        await picker.pickImage(source: ImageSource.camera, imageQuality: 40);
-    if (image == null) return;
-
-    setState(() {
-      _afterImage = image;
-      _verificationResult = null;
-      _isAnalyzing = true;
-    });
-
-    final gemini = ref.read(geminiServiceProvider);
-    final result = await gemini.verifyCleanup(
-      beforeImage: _beforeImage!,
-      afterImage: image,
-    );
-
-    if (mounted) {
-      setState(() {
-        _verificationResult = result;
-        _isAnalyzing = false;
-      });
-    }
-  }
-
-  Future<void> _captureLocation() async {
+    if (_isAnalyzing || _isSubmitting || _beforeImage == null) return;
+    setState(() => _isAnalyzing = true);
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return;
-      }
-      if (permission == LocationPermission.deniedForever) return;
-
-      final position = await Geolocator.getCurrentPosition();
-      if (mounted) {
-        setState(() {
-          _location = '${position.latitude}, ${position.longitude}';
-        });
-      }
-    } catch (_) {}
+      final image = await _capturePhoto();
+      if (image == null || !mounted) return;
+      setState(() {
+        _afterImage = image;
+        _verificationResult = null;
+      });
+      final result = await ref
+          .read(geminiServiceProvider)
+          .verifyCleanup(
+            beforeImage: _beforeImage!.file,
+            afterImage: image.file,
+          );
+      if (mounted) setState(() => _verificationResult = result);
+    } finally {
+      if (mounted) setState(() => _isAnalyzing = false);
+    }
   }
 
   // ── Report submission ──────────────────────────────────────────
 
   Future<void> _submitReport() async {
-    final userId = ClerkAuth.of(context).user?.id;
-    if (userId == null) return;
+    if (_isSubmitting || _isAnalyzing || _beforeImage == null) return;
+    final userId = ref.read(userProfileProvider).id;
+    if (userId.isEmpty) return;
 
     setState(() => _isSubmitting = true);
 
     try {
-      final beforeBytes = await _beforeImage!.readAsBytes();
-      final beforeBase64 = 'data:image/jpeg;base64,${base64Encode(beforeBytes)}';
-
-      String? afterBase64;
-      if (_afterImage != null) {
-        final afterBytes = await _afterImage!.readAsBytes();
-        afterBase64 = 'data:image/jpeg;base64,${base64Encode(afterBytes)}';
-      }
+      final beforeUrl =
+          'data:image/jpeg;base64,${base64Encode(_beforeImage!.bytes)}';
+      final afterUrl = _afterImage == null
+          ? null
+          : 'data:image/jpeg;base64,${base64Encode(_afterImage!.bytes)}';
 
       final wasteType = _detectionResult?.wasteTypes.isNotEmpty == true
           ? _detectionResult!.wasteTypes.first
           : 'Lainnya';
 
-      await ref.read(reportServiceProvider).submitReport(
+      await ref
+          .read(reportServiceProvider)
+          .submitReport(
             userId: userId,
             location: _location.isNotEmpty
                 ? _location
                 : 'Lokasi tidak tersedia',
             wasteType: wasteType,
             amount: _detectionResult?.estimatedAmount ?? '-',
-            imageUrl: beforeBase64,
-            afterImageUrl: afterBase64,
-            verificationResult: _verificationResult?.toJson(),
+            imageUrl: beforeUrl,
+            afterImageUrl: afterUrl,
+            clientRequestId: _submissionId,
+            verificationResult: {
+              ...?_verificationResult?.toJson(),
+              if (_evidence != null)
+                'metadataEvidence': _evidence!.toJson(
+                  _beforeImage!,
+                  _afterImage!,
+                ),
+            },
           );
 
+      if (EnvConfig.isDemoMode &&
+          _evidence?.passed == true &&
+          _verificationResult?.isVerified == true) {
+        ref
+            .read(pointsLedgerProvider.notifier)
+            .earnPoints(
+              points: 30,
+              source: 'cleanup_verify',
+              referenceId: _submissionId,
+              description: 'Pembersihan tervalidasi dalam simulasi',
+            );
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Laporan pembersihan terverifikasi berhasil dikirim!'),
-            backgroundColor: AppColors.green600,
+            content: Text(
+              'Laporan pembersihan tersimpan. Poin live menunggu validasi pengelola.',
+            ),
+            backgroundColor: AppColors.green700,
           ),
         );
         Navigator.of(context).pop(true);
       }
-    } catch (e) {
+    } on OfflineQueuedException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          const SnackBar(
+            content: Text(
+              'Foto dan laporan tersimpan di perangkat. Menunggu sinkronisasi; poin belum diberikan.',
+            ),
+          ),
+        );
+        Navigator.of(context).pop(true);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Laporan belum tersimpan. Periksa koneksi lalu coba lagi.',
+            ),
+          ),
         );
       }
     } finally {
@@ -161,12 +218,14 @@ class _CleanupVerificationScreenState
   // ── Navigation ─────────────────────────────────────────────────
 
   void _nextStep() {
+    if (_isAnalyzing || _isSubmitting) return;
     if (_currentStep < 3) {
       setState(() => _currentStep++);
     }
   }
 
   void _prevStep() {
+    if (_isAnalyzing || _isSubmitting) return;
     if (_currentStep > 0) {
       setState(() => _currentStep--);
     }
@@ -179,9 +238,7 @@ class _CleanupVerificationScreenState
       _detectionResult!.wasteDetected;
 
   bool get _canProceedFromStep2 =>
-      _afterImage != null &&
-      _verificationResult != null &&
-      !_isAnalyzing;
+      _afterImage != null && _verificationResult != null && !_isAnalyzing;
 
   // ── Build ──────────────────────────────────────────────────────
 
@@ -191,6 +248,7 @@ class _CleanupVerificationScreenState
       appBar: AppBar(
         title: const Text('Verifikasi Pembersihan AI'),
         leading: IconButton(
+          tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -242,8 +300,8 @@ class _CleanupVerificationScreenState
                     color: isDone
                         ? AppColors.green600
                         : isActive
-                            ? AppColors.green100
-                            : Colors.grey.shade200,
+                        ? AppColors.green100
+                        : Colors.grey.shade200,
                     border: isActive
                         ? Border.all(color: AppColors.green600, width: 2)
                         : null,
@@ -266,8 +324,7 @@ class _CleanupVerificationScreenState
                   Expanded(
                     child: Container(
                       height: 3,
-                      color:
-                          isDone ? AppColors.green500 : Colors.grey.shade300,
+                      color: isDone ? AppColors.green500 : Colors.grey.shade300,
                     ),
                   ),
               ],
@@ -337,8 +394,8 @@ class _CleanupVerificationScreenState
         if (_beforeImage != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.file(
-              File(_beforeImage!.path),
+            child: Image.memory(
+              _beforeImage!.bytes,
               height: 250,
               width: double.infinity,
               fit: BoxFit.cover,
@@ -369,10 +426,7 @@ class _CleanupVerificationScreenState
                 'Bersihkan sampah yang terdeteksi di area foto. '
                 'Pastikan area benar-benar bersih sebelum mengambil foto "sesudah".',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey.shade700,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: Colors.grey.shade700, fontSize: 14),
               ),
               if (_detectionResult?.wasteTypes.isNotEmpty == true) ...[
                 const SizedBox(height: 16),
@@ -404,7 +458,8 @@ class _CleanupVerificationScreenState
         _sectionHeader(
           icon: Icons.camera_alt,
           title: 'Foto Setelah Dibersihkan',
-          subtitle: 'Ambil foto area yang sudah dibersihkan dari posisi yang sama',
+          subtitle:
+              'Ambil foto area yang sudah dibersihkan dari posisi yang sama',
         ),
         const SizedBox(height: 16),
         _imageCaptureCard(
@@ -438,23 +493,23 @@ class _CleanupVerificationScreenState
         // Before/After comparison
         Row(
           children: [
-            Expanded(
-              child: _comparisonImage('Sebelum', _beforeImage),
-            ),
+            Expanded(child: _comparisonImage('Sebelum', _beforeImage)),
             const SizedBox(width: 8),
-            Expanded(
-              child: _comparisonImage('Sesudah', _afterImage),
-            ),
+            Expanded(child: _comparisonImage('Sesudah', _afterImage)),
           ],
         ),
         const SizedBox(height: 16),
+        if (_evidence != null)
+          CleanupEvidenceCard(
+            evidence: _evidence!,
+            visualResult: _verificationResult,
+          ),
         // Verification badge
         if (_verificationResult != null)
           _verificationBadge(_verificationResult!),
         const SizedBox(height: 16),
         // Details
-        if (_verificationResult != null)
-          _detailsCard(_verificationResult!),
+        if (_verificationResult != null) _detailsCard(_verificationResult!),
         if (_detectionResult != null) ...[
           const SizedBox(height: 16),
           _detectionSummaryCard(_detectionResult!),
@@ -532,10 +587,7 @@ class _CleanupVerificationScreenState
               ),
               Text(
                 subtitle,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
-                ),
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
               ),
             ],
           ),
@@ -545,70 +597,72 @@ class _CleanupVerificationScreenState
   }
 
   Widget _imageCaptureCard({
-    XFile? image,
+    CapturedPhotoMeta? image,
     VoidCallback? onTap,
     required String placeholderText,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 220,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.green100,
-            width: 2,
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: image == null ? 'Ambil foto dengan kamera' : 'Ambil ulang foto',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 220),
+          height: image == null ? null : 220,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.green100, width: 2),
           ),
-        ),
-        child: image != null
-            ? Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.file(
-                      File(image.path),
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  if (onTap != null)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Icon(
-                          Icons.refresh,
-                          color: Colors.white,
-                          size: 20,
-                        ),
+          child: image != null
+              ? Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.memory(
+                        image.bytes,
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                ],
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_a_photo,
-                    size: 48,
-                    color: AppColors.green400,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    placeholderText,
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
+                    if (onTap != null)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Icon(
+                            Icons.refresh,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                  ],
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_a_photo,
+                      size: 48,
+                      color: AppColors.green400,
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 8),
+                    Text(
+                      placeholderText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -657,10 +711,12 @@ class _CleanupVerificationScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               const Icon(Icons.smart_toy, color: AppColors.green600, size: 22),
-              const SizedBox(width: 8),
               Text(
                 'Hasil Deteksi AI',
                 style: TextStyle(
@@ -669,7 +725,6 @@ class _CleanupVerificationScreenState
                   color: AppColors.green900,
                 ),
               ),
-              const Spacer(),
               _confidenceChip(result.confidence),
             ],
           ),
@@ -743,10 +798,7 @@ class _CleanupVerificationScreenState
           const SizedBox(height: 16),
           Text(
             'Skor Pembersihan',
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 6),
           _scoreBar(result.cleanupScore),
@@ -760,10 +812,7 @@ class _CleanupVerificationScreenState
               ),
               child: Text(
                 result.summary,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.green900,
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.green900),
               ),
             ),
           ],
@@ -796,7 +845,7 @@ class _CleanupVerificationScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  verified ? 'Terverifikasi!' : 'Perlu Perhatian',
+                  verified ? 'Visual AI sesuai' : 'Perlu pemeriksaan',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -808,7 +857,7 @@ class _CleanupVerificationScreenState
                 const SizedBox(height: 4),
                 Text(
                   verified
-                      ? 'Pembersihan terverifikasi oleh AI. Lokasi sama dan sampah berhasil dibersihkan.'
+                      ? 'AI melihat kemiripan lokasi dan berkurangnya sampah. Periksa GPS, waktu, dan kondisi lapangan.'
                       : 'Verifikasi AI menunjukkan area mungkin belum sepenuhnya bersih atau foto bukan di lokasi yang sama.',
                   style: TextStyle(
                     fontSize: 13,
@@ -900,28 +949,18 @@ class _CleanupVerificationScreenState
           _detailRow(
             Icons.category,
             'Jenis',
-            result.wasteTypes.isNotEmpty
-                ? result.wasteTypes.join(', ')
-                : '-',
+            result.wasteTypes.isNotEmpty ? result.wasteTypes.join(', ') : '-',
           ),
           const SizedBox(height: 8),
-          _detailRow(
-            Icons.label,
-            'Kategori',
-            result.category,
-          ),
+          _detailRow(Icons.label, 'Kategori', result.category),
           const SizedBox(height: 8),
-          _detailRow(
-            Icons.scale,
-            'Estimasi Jumlah',
-            result.estimatedAmount,
-          ),
+          _detailRow(Icons.scale, 'Estimasi Jumlah', result.estimatedAmount),
         ],
       ),
     );
   }
 
-  Widget _comparisonImage(String label, XFile? image) {
+  Widget _comparisonImage(String label, CapturedPhotoMeta? image) {
     return Column(
       children: [
         Text(
@@ -942,10 +981,7 @@ class _CleanupVerificationScreenState
             child: image != null
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(11),
-                    child: Image.file(
-                      File(image.path),
-                      fit: BoxFit.cover,
-                    ),
+                    child: Image.memory(image.bytes, fit: BoxFit.cover),
                   )
                 : Container(
                     color: Colors.grey.shade100,
@@ -967,19 +1003,13 @@ class _CleanupVerificationScreenState
           width: 120,
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -994,19 +1024,13 @@ class _CleanupVerificationScreenState
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
           ),
         ),
         Flexible(
           child: Text(
             value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -1052,10 +1076,7 @@ class _CleanupVerificationScreenState
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade700,
-            ),
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
           ),
         ),
         Text(
@@ -1074,8 +1095,8 @@ class _CleanupVerificationScreenState
     final color = score >= 70
         ? AppColors.green600
         : score >= 40
-            ? Colors.orange
-            : Colors.red;
+        ? Colors.orange
+        : Colors.red;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1153,10 +1174,10 @@ class _CleanupVerificationScreenState
     final canProceed = _currentStep == 0
         ? _canProceedFromStep0
         : _currentStep == 1
-            ? true
-            : _currentStep == 2
-                ? _canProceedFromStep2
-                : true;
+        ? true
+        : _currentStep == 2
+        ? _canProceedFromStep2
+        : true;
 
     return Container(
       padding: EdgeInsets.only(
@@ -1179,7 +1200,7 @@ class _CleanupVerificationScreenState
         children: [
           if (_currentStep > 0)
             TextButton(
-              onPressed: _prevStep,
+              onPressed: _isAnalyzing ? null : _prevStep,
               child: const Text('Kembali'),
             ),
           const SizedBox(width: 8),
@@ -1190,8 +1211,8 @@ class _CleanupVerificationScreenState
                 _currentStep == 0
                     ? 'Lanjut ke Pembersihan'
                     : _currentStep == 1
-                        ? 'Saya Sudah Membersihkan'
-                        : 'Lihat Hasil',
+                    ? 'Saya Sudah Membersihkan'
+                    : 'Lihat Hasil',
               ),
             ),
           ),
@@ -1199,4 +1220,67 @@ class _CleanupVerificationScreenState
       ),
     );
   }
+}
+
+/// Supporting evidence is shown separately from the AI interpretation.
+class CleanupEvidenceCard extends StatelessWidget {
+  const CleanupEvidenceCard({
+    super.key,
+    required this.evidence,
+    this.visualResult,
+  });
+  final CleanupEvidence evidence;
+  final CleanupVerificationResult? visualResult;
+
+  @override
+  Widget build(BuildContext context) {
+    final distance = evidence.distanceMeters;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _row(
+            evidence.gpsMatches,
+            distance == null
+                ? 'GPS belum tersedia; perlu pemeriksaan manual'
+                : evidence.gpsMatches
+                ? 'Lokasi GPS cocok (${distance.toStringAsFixed(1)} m; kurang dari 50 m)'
+                : 'GPS perlu diperiksa: jarak ${distance.toStringAsFixed(1)} m atau akurasi tidak memadai',
+          ),
+          _row(
+            evidence.timeOrdered,
+            evidence.timeOrdered
+                ? 'Urutan waktu valid'
+                : 'Urutan waktu tidak valid',
+          ),
+          _row(
+            visualResult?.isVerified == true,
+            'Verifikasi visual AI: ${visualResult?.cleanupScore ?? 0}/100',
+          ),
+          if (!evidence.cameraOnly)
+            _row(false, 'Foto harus diambil langsung melalui kamera'),
+          const Text(
+            'Metadata perangkat dan hasil AI adalah bukti pendukung. '
+            'Pengelola memvalidasi laporan live.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(bool passed, String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          passed ? Icons.check_circle_outline : Icons.warning_amber,
+          color: passed ? AppColors.green700 : Colors.orange.shade900,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }

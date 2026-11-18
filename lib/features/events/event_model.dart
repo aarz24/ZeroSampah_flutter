@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class CleanUpEvent {
+  final bool isDemo;
+  final int? participantCount;
   final String id;
   final String title;
   final String description;
@@ -16,6 +18,8 @@ class CleanUpEvent {
 
   CleanUpEvent({
     required this.id,
+    this.isDemo = false,
+    this.participantCount,
     required this.title,
     required this.description,
     required this.date,
@@ -27,15 +31,17 @@ class CleanUpEvent {
     List<String>? participants,
     this.imageUrl,
     EventStatus? status,
-  })  : participants = participants ?? [],
-        status = status ?? _calculateStatus(date);
+  }) : participants = participants ?? [],
+       status = status ?? _calculateStatus(date);
 
   /// Parses an event from the backend's `/api/events` JSON response.
   /// Handles common field-name variations gracefully.
   factory CleanUpEvent.fromJson(Map<String, dynamic> json) {
     DateTime parseDate() {
       final dateStr =
-          json['date']?.toString() ?? json['eventDate']?.toString();
+          json['starts_at']?.toString() ??
+          json['date']?.toString() ??
+          json['eventDate']?.toString();
       if (dateStr != null) {
         return DateTime.tryParse(dateStr) ?? DateTime.now();
       }
@@ -47,6 +53,8 @@ class CleanUpEvent {
     }
 
     return CleanUpEvent(
+      isDemo: json['is_demo'] == true,
+      participantCount: (json['participant_count'] as num?)?.toInt(),
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       title: json['title']?.toString() ?? json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
@@ -55,13 +63,17 @@ class CleanUpEvent {
       location: json['location']?.toString() ?? '',
       locationCoords:
           json['locationCoords']?.toString() ?? json['coordinates']?.toString(),
-      organizerName: json['organizerName']?.toString() ??
+      organizerName:
+          json['organizerName']?.toString() ??
           json['organizer']?.toString() ??
-          'Unknown',
-      maxParticipants: (json['maxParticipants'] as num?)?.toInt() ??
+          'Komunitas ZeroSampah',
+      maxParticipants:
+          (json['max_participants'] as num?)?.toInt() ??
+          (json['maxParticipants'] as num?)?.toInt() ??
           (json['capacity'] as num?)?.toInt() ??
           50,
-      participants: (json['participants'] as List<dynamic>?)
+      participants:
+          (json['participants'] as List<dynamic>?)
               ?.map((p) => p.toString())
               .toList() ??
           [],
@@ -69,7 +81,7 @@ class CleanUpEvent {
     );
   }
 
-  int get currentParticipants => participants.length;
+  int get currentParticipants => participantCount ?? participants.length;
   bool get isFull => currentParticipants >= maxParticipants;
 
   bool isJoined(String userId) => participants.contains(userId);
@@ -93,11 +105,14 @@ class CleanUpEvent {
     String? organizerName,
     int? maxParticipants,
     List<String>? participants,
+    int? participantCount,
     String? imageUrl,
     EventStatus? status,
   }) {
     return CleanUpEvent(
       id: id ?? this.id,
+      isDemo: isDemo,
+      participantCount: participantCount ?? this.participantCount,
       title: title ?? this.title,
       description: description ?? this.description,
       date: date ?? this.date,

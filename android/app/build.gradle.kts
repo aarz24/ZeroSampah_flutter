@@ -27,9 +27,21 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles("proguard-rules.pro")
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Compress native libraries in the distributable APK. Android
+            // extracts them during installation; this trades install space for
+            // a smaller download while retaining the offline barcode model.
+            useLegacyPackaging = true
         }
     }
 }

@@ -33,7 +33,10 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   }
 
   Future<void> _pickStartTime() async {
-    final time = await showTimePicker(context: context, initialTime: _startTime);
+    final time = await showTimePicker(
+      context: context,
+      initialTime: _startTime,
+    );
     if (time != null) {
       setState(() => _startTime = time);
     }
@@ -46,10 +49,11 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     }
   }
 
-  void _submitEvent() {
+  Future<void> _submitEvent() async {
     if (!_formKey.currentState!.validate()) return;
 
     final newEvent = CleanUpEvent(
+      isDemo: true,
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: _titleController.text,
       description: _descriptionController.text,
@@ -60,11 +64,25 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
       maxParticipants: int.tryParse(_maxParticipantsController.text) ?? 30,
     );
 
-    ref.read(eventsProvider.notifier).addEvent(newEvent);
+    try {
+      await ref.read(eventsProvider.notifier).addEvent(newEvent);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Kegiatan belum tersimpan. Kegiatan live dibuat pengelola.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('🎉 Event berhasil dibuat!')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('🎉 Event berhasil dibuat!')));
     Navigator.of(context).pop();
   }
 
@@ -74,9 +92,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Buat Event Baru'),
-      ),
+      appBar: AppBar(title: const Text('Buat Event Baru')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -127,7 +143,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.title),
                 ),
-                validator: (v) => v == null || v.isEmpty ? 'Judul harus diisi' : null,
+                validator: (v) =>
+                    v == null || v.isEmpty ? 'Judul harus diisi' : null,
               ),
               const SizedBox(height: 16),
 
@@ -142,7 +159,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
                   alignLabelWithHint: true,
                 ),
                 maxLines: 4,
-                validator: (v) => v == null || v.isEmpty ? 'Deskripsi harus diisi' : null,
+                validator: (v) =>
+                    v == null || v.isEmpty ? 'Deskripsi harus diisi' : null,
               ),
               const SizedBox(height: 16),
 
@@ -206,7 +224,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.location_on),
                 ),
-                validator: (v) => v == null || v.isEmpty ? 'Lokasi harus diisi' : null,
+                validator: (v) =>
+                    v == null || v.isEmpty ? 'Lokasi harus diisi' : null,
               ),
               const SizedBox(height: 16),
 
@@ -249,8 +268,19 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
 
   String _formatDate(DateTime date) {
     const months = [
-      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      '',
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
     ];
     return '${date.day} ${months[date.month]} ${date.year}';
   }

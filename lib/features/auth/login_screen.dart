@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -14,10 +13,7 @@ class LoginScreen extends StatelessWidget {
         child: SafeArea(
           child: ClerkAuthBuilder(
             signedInBuilder: (context, authState) {
-              // Auto-redirect to home when signed in
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                GoRouter.of(context).go('/home');
-              });
+              // The session-aware router handles navigation after sign-in.
               return const Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -49,8 +45,11 @@ class LoginScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       // Leaf logo + brand name
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 8,
                         children: [
                           Container(
                             padding: const EdgeInsets.all(12),
@@ -59,15 +58,20 @@ class LoginScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.emerald400.withValues(alpha: 0.6),
+                                  color: AppColors.emerald400.withValues(
+                                    alpha: 0.6,
+                                  ),
                                   blurRadius: 18,
                                   offset: const Offset(0, 6),
                                 ),
                               ],
                             ),
-                            child: const Icon(Icons.eco, color: Colors.white, size: 26),
+                            child: const Icon(
+                              Icons.eco,
+                              color: Colors.white,
+                              size: 26,
+                            ),
                           ),
-                          const SizedBox(width: 12),
                           const Text(
                             'ZeroSampah',
                             style: TextStyle(

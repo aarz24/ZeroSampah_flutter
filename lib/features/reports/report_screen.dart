@@ -1,10 +1,12 @@
-import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:clerk_flutter/clerk_flutter.dart';
+import 'package:uuid/uuid.dart';
+import '../../core/auth/user_role_provider.dart';
+import '../../core/offline/offline_queue_service.dart';
+import '../../core/utils/image_optimizer.dart';
 import '../../core/theme/app_theme.dart';
 import '../cleanup_verification/cleanup_verification_screen.dart';
 import 'report_service.dart';
@@ -18,32 +20,83 @@ class ReportScreen extends ConsumerStatefulWidget {
 
 class _ReportScreenState extends ConsumerState<ReportScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   String _wasteType = 'Plastik';
   final _amountController = TextEditingController();
   final _locationController = TextEditingController();
-  File? _selectedImage;
+  CapturedPhotoMeta? _selectedImage;
   bool _isSubmitting = false;
+  String _requestId = const Uuid().v4();
 
-  final List<String> _wasteCategories = ['Plastik', 'Kertas', 'Kaca', 'Logam', 'Organik', 'Lainnya'];
+  @override
+  void initState() {
+    super.initState();
+    _amountController.addListener(_markChanged);
+    _locationController.addListener(_markChanged);
+  }
+
+  void _markChanged() {
+    _requestId = const Uuid().v4();
+  }
+
+  final List<String> _wasteCategories = [
+    'Plastik',
+    'Kertas',
+    'Kaca',
+    'Logam',
+    'Organik',
+    'Lainnya',
+  ];
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.camera, imageQuality: 50);
-    if (pickedFile != null) {
-      setState(() {
-        _selectedImage = File(pickedFile.path);
-      });
+    if (_isSubmitting) return;
+    try {
+      final photo = await ImageOptimizer.pickAndOptimizeImage(
+        source: ImageSource.camera,
+      );
+      if (photo != null && mounted) {
+        _markChanged();
+        setState(() => _selectedImage = photo);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Foto belum dapat dibuka. Coba ambil ulang.'),
+          ),
+        );
+      }
     }
   }
 
   Future<void> _getCurrentLocation() async {
+    if (_isSubmitting) return;
+    try {
+      await _resolveLocation().timeout(const Duration(seconds: 20));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Lokasi belum tersedia. Isi alamat secara manual atau coba lagi.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _resolveLocation() async {
     bool serviceEnabled;
     LocationPermission permission;
 
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location services are disabled.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Layanan lokasi belum aktif.')),
+        );
+      }
       return;
     }
 
@@ -51,52 +104,77 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location permissions are denied')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Izin lokasi belum diberikan.')),
+          );
+        }
         return;
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location permissions are permanently denied, we cannot request permissions.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Aktifkan izin lokasi melalui pengaturan perangkat.'),
+          ),
+        );
+      }
       return;
-    } 
+    }
 
     final position = await Geolocator.getCurrentPosition();
+    if (!mounted) return;
     setState(() {
       _locationController.text = "${position.latitude}, ${position.longitude}";
     });
   }
 
   Future<void> _submitReport() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate() || _selectedImage == null) {
       if (_selectedImage == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please take a photo first')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ambil foto terlebih dahulu.')),
+        );
       }
       return;
     }
 
-    final userId = ClerkAuth.of(context).user?.id;
-    if (userId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('User not authenticated')));
+    final userId = ref.read(userProfileProvider).id;
+    if (userId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masuk sebelum mengirim laporan.')),
+      );
       return;
     }
 
-    setState(() { _isSubmitting = true; });
+    setState(() {
+      _isSubmitting = true;
+    });
 
     try {
-      final bytes = await _selectedImage!.readAsBytes();
-      final base64Image = "data:image/jpeg;base64,${base64Encode(bytes)}";
+      final imageUrl =
+          'data:image/jpeg;base64,${base64Encode(_selectedImage!.bytes)}';
 
-      await ref.read(reportServiceProvider).submitReport(
-        userId: userId,
-        location: _locationController.text,
-        wasteType: _wasteType,
-        amount: _amountController.text,
-        imageUrl: base64Image,
-      );
+      await ref
+          .read(reportServiceProvider)
+          .submitReport(
+            userId: userId,
+            location: _locationController.text,
+            wasteType: _wasteType,
+            amount: _amountController.text,
+            imageUrl: imageUrl,
+            clientRequestId: _requestId,
+          );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report submitted successfully! +10 Points!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Laporan terkirim. Poin diberikan setelah validasi.'),
+          ),
+        );
         // The report screen is a bottom-nav tab, not a pushed route, so we must
         // NOT call Navigator.pop() here (that removed the /home route and left a
         // black screen). Instead, clear the form for the next report.
@@ -105,21 +183,49 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           _amountController.clear();
           _locationController.clear();
           _wasteType = 'Plastik';
+          _requestId = const Uuid().v4();
+        });
+      }
+    } on OfflineQueuedException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Laporan tersimpan di perangkat. Menunggu sinkronisasi; poin belum diberikan.',
+            ),
+          ),
+        );
+        setState(() {
+          _selectedImage = null;
+          _amountController.clear();
+          _locationController.clear();
+          _wasteType = 'Plastik';
+          _requestId = const Uuid().v4();
         });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Laporan belum terkirim. Periksa koneksi lalu coba lagi.',
+            ),
+          ),
+        );
       }
     } finally {
-      if (mounted) setState(() { _isSubmitting = false; });
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Report Waste')),
+      appBar: AppBar(title: const Text('Lapor sampah')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -138,8 +244,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                       ),
                     );
                   },
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: const Wrap(
+                    alignment: WrapAlignment.center,
                     children: [
                       Icon(Icons.smart_toy, size: 20),
                       SizedBox(width: 8),
@@ -148,29 +254,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   ),
                 ),
               ),
-              // Divider with text
-              Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'atau laporkan manual',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                  ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
+              const Text('Atau laporkan manual', textAlign: TextAlign.center),
               const SizedBox(height: 20),
               // Image Picker
-              GestureDetector(
+              InkWell(
                 onTap: _pickImage,
                 child: Container(
-                  height: 200,
+                  constraints: const BoxConstraints(minHeight: 200),
                   decoration: BoxDecoration(
                     color: Colors.grey[200],
                     borderRadius: BorderRadius.circular(12),
@@ -179,66 +269,85 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   child: _selectedImage != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.file(_selectedImage!, fit: BoxFit.cover),
+                          child: Image.memory(
+                            _selectedImage!.bytes,
+                            fit: BoxFit.cover,
+                          ),
                         )
                       : const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.camera_alt, size: 48, color: Colors.grey),
+                            Icon(
+                              Icons.camera_alt,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
                             SizedBox(height: 8),
-                            Text('Tap to take a photo of the waste', style: TextStyle(color: Colors.grey)),
+                            Text(
+                              'Ketuk untuk mengambil foto sampah',
+                              style: TextStyle(color: Colors.grey),
+                            ),
                           ],
                         ),
                 ),
               ),
               const SizedBox(height: 24),
-              
-              // Waste Type Dropdown
+
+              // Jenis sampah Dropdown
               DropdownButtonFormField<String>(
                 initialValue: _wasteType,
                 decoration: const InputDecoration(
-                  labelText: 'Waste Type',
+                  labelText: 'Jenis sampah',
                   border: OutlineInputBorder(),
                 ),
                 items: _wasteCategories.map((type) {
                   return DropdownMenuItem(value: type, child: Text(type));
                 }).toList(),
                 onChanged: (value) {
-                  if (value != null) setState(() => _wasteType = value);
+                  if (value != null && !_isSubmitting) {
+                    _markChanged();
+                    setState(() => _wasteType = value);
+                  }
                 },
               ),
               const SizedBox(height: 16),
 
-              // Amount
+              // Perkiraan jumlah
               TextFormField(
                 controller: _amountController,
+                readOnly: _isSubmitting,
                 decoration: const InputDecoration(
-                  labelText: 'Amount / Quantity',
-                  hintText: 'e.g., 2 Trash Bags',
+                  labelText: 'Perkiraan jumlah',
+                  hintText: 'Contoh: 2 kantong sampah',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) => value == null || value.isEmpty ? 'Please enter the amount' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Isi perkiraan jumlah.'
+                    : null,
               ),
               const SizedBox(height: 16),
 
-              // Location
+              // Lokasi
               Row(
                 children: [
                   Expanded(
                     child: TextFormField(
                       controller: _locationController,
+                      readOnly: _isSubmitting,
                       decoration: const InputDecoration(
-                        labelText: 'Location',
+                        labelText: 'Lokasi',
                         border: OutlineInputBorder(),
                       ),
-                      validator: (value) => value == null || value.isEmpty ? 'Please enter or pick a location' : null,
+                      validator: (value) => value == null || value.isEmpty
+                          ? 'Isi alamat atau gunakan lokasi saat ini.'
+                          : null,
                     ),
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: _getCurrentLocation,
                     icon: const Icon(Icons.my_location),
-                    tooltip: 'Get Current Location',
+                    tooltip: 'Gunakan lokasi saat ini',
                   ),
                 ],
               ),
@@ -248,13 +357,26 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: Colors.green,
+                  backgroundColor: AppColors.green700,
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _isSubmitting ? null : _submitReport,
-                child: _isSubmitting 
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : const Text('Submit Report', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        'Kirim laporan',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ],
           ),
