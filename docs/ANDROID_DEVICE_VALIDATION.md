@@ -69,6 +69,22 @@ uji terkonfirmasi berada di depan.
    - Bukti: `build/android-device-check/cold-start-4009-verification.json` dan
      `cold-start-ready-trial1.png`–`trial3.png`.
 
+3. **Uji E2E APK Demo Release (`app-arm64-v8a-release.apk`, 15,03 MB, `07:02 WIB`):**
+   - Diinstal terpisah sebagai `com.example.zerosampah_flutter` (**ZeroSampah**) berdampingan
+     dengan aplikasi uji live.
+   - **Cold start 3× APK demo:** Trial 1 `1,334–1,898 dtk` (Activity `1.228 ms`), Trial 2
+     `1,317–1,979 dtk` (Activity `1.217 ms`), Trial 3 `0,795–1,447 dtk` (Activity `658 ms`) —
+     **median `1,317–1,898 dtk`** (seluruh percobaan di bawah 2 detik).
+   - **Skenario Demo Juri 3 Menit (6/6 lulus):** masuk demo offline → Rina `185 poin` / `4.50 kg` /
+     `RT 05 RW 02 Karangpucung` **Peringkat #3** (`54.5 kg`) → Pilah AI contoh demo → verifikasi
+     tiket PET `2,40 kg` (`+48 poin`, `+Rp7.200`, `2.80 kg CO2e`) → Beranda berubah menjadi
+     **`233 poin`**, **`6.90 kg`**, **`Juara ZeroWaste`**, komunitas naik ke **Peringkat #2**
+     (`56.9 kg`) → tukar voucher simulasi `100 poin` menghasilkan kode `ZS-SIM-...` dan saldo
+     **`133 poin aktif`** → **Reset ke Skenario Demo Juri** mengembalikan saldo ke `185 poin`.
+   - Pemeriksaan logcat: nol `FATAL EXCEPTION`, nol `Unhandled Exception`, nol `RenderFlex overflowed`.
+   - Bukti: `build/android-device-check/demo-apk-e2e-verification.json` dan tangkapan layar
+     `demo-apk-01-entry.png`–`demo-apk-09-rewards-133.png`.
+
 ### Pilah AI versi 5 di LTE
 
 Pada **19 November sekitar 03:15 WIB**, APK 4009 di Android 15 menampilkan
