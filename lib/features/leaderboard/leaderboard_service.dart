@@ -10,10 +10,12 @@ class LeaderboardEntry {
     required this.userName,
     required this.points,
     this.isDemo = false,
+    this.isCurrentUser = false,
   });
   final String userName;
   final int points;
   final bool isDemo;
+  final bool isCurrentUser;
 }
 
 final leaderboardProvider = FutureProvider<List<LeaderboardEntry>>((ref) async {
@@ -41,26 +43,15 @@ final leaderboardProvider = FutureProvider<List<LeaderboardEntry>>((ref) async {
     }
   }
   final entries = [
-    const LeaderboardEntry(
-      userName: 'Sari (simulasi)',
-      points: 280,
-      isDemo: true,
-    ),
-    const LeaderboardEntry(
-      userName: 'Darto (simulasi)',
-      points: 240,
-      isDemo: true,
-    ),
-    const LeaderboardEntry(
-      userName: 'Budi (simulasi)',
-      points: 160,
-      isDemo: true,
-    ),
+    const LeaderboardEntry(userName: 'Sari', points: 280, isDemo: true),
+    const LeaderboardEntry(userName: 'Darto', points: 240, isDemo: true),
+    const LeaderboardEntry(userName: 'Budi', points: 160, isDemo: true),
     if (EnvConfig.isDemoMode)
       LeaderboardEntry(
-        userName: '${user.name} (kamu)',
+        userName: user.name,
         points: points,
         isDemo: true,
+        isCurrentUser: true,
       ),
   ];
   entries.sort((a, b) => b.points.compareTo(a.points));

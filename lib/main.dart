@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/accessibility/accessibility_settings_provider.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
@@ -11,15 +12,22 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/api/router.dart';
 import 'core/auth/clerk_config.dart';
+import 'features/auth/widgets/login_panel.dart';
 import 'features/home/home_screen.dart';
+import 'features/home/widgets/demo_passbook.dart';
 import 'core/auth/user_role_provider.dart';
 import 'core/config/env_config.dart';
 import 'core/supabase/supabase_client_provider.dart';
 import 'core/supabase/scan_request_timing.dart';
-import 'core/theme/app_theme.dart';
+import 'core/widgets/ui_kit.dart';
+import 'core/widgets/responsive_content_shell.dart';
 
 Future<void> main() async {
   runApp(await initializeApp());
+  // Flutter Web chooses its editing strategy on first use. Expose the
+  // accessible inputs before typing starts so enabling a screen reader
+  // mid-edit keeps the same password, selection and keyboard connection.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
 }
 
 Future<ProviderScope> initializeApp() async {
@@ -159,82 +167,122 @@ class DemoEntryApp extends StatefulWidget {
 
 class _DemoEntryAppState extends State<DemoEntryApp> {
   bool _demo = false;
+  bool _accountCanPop = false;
   Widget? _authenticatedApp;
   void _startDemo() => setState(() {
     _demo = true;
+    _accountCanPop = false;
     _authenticatedApp = null;
   });
   void _leaveDemo() => setState(() => _demo = false);
+
+  bool _onAccountNavigation(NavigationNotification event) {
+    if (_accountCanPop != event.canHandlePop) {
+      setState(() => _accountCanPop = event.canHandlePop);
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     if (_demo) {
       return ProviderScope(child: OfflineDemoApp(onExit: _leaveDemo));
     }
-    if (widget.authenticatedAppBuilder == null) {
-      return _SetupNeededApp(onStartDemo: _startDemo);
-    }
     return _EntryMaterialApp(
+      childHandlesNavigation: _authenticatedApp != null,
       home: _authenticatedApp != null
           ? Scaffold(
               body: _authenticatedApp,
-              bottomNavigationBar: SafeArea(
-                child: TextButton.icon(
-                  onPressed: _startDemo,
-                  icon: const Icon(Icons.offline_bolt_outlined),
-                  label: const Text('Buka demo tanpa internet'),
-                ),
+              bottomNavigationBar: Builder(
+                builder: (context) {
+                  if (_accountCanPop ||
+                      MediaQuery.viewInsetsOf(context).bottom > 0) {
+                    return const SizedBox.shrink();
+                  }
+                  final colors = context.semanticColors;
+                  final largeText =
+                      MediaQuery.textScalerOf(context).scale(16) >= 24;
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.isHighContrast
+                          ? colors.canvas
+                          : colors.surfaceWarm,
+                      border: Border(
+                        top: BorderSide(color: colors.borderSubtle),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: TextButton.icon(
+                        onPressed: _startDemo,
+                        icon: const Icon(Icons.offline_bolt_outlined, size: 18),
+                        label: Text(
+                          largeText ? 'Buka demo' : 'Buka demo tanpa internet',
+                          semanticsLabel: 'Buka demo tanpa internet',
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             )
-          : Scaffold(
-              body: SafeArea(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.eco,
-                          size: 64,
-                          color: AppColors.green700,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'ZeroSampah',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Pilah dari rumah, dampaknya terukur.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
-                        FilledButton.icon(
-                          onPressed: _startDemo,
-                          icon: const Icon(Icons.offline_bolt_outlined),
-                          label: const Text('Coba demo tanpa internet'),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Profil Rina dan seluruh transaksi demo adalah simulasi lokal.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: () => setState(
-                            () => _authenticatedApp =
-                                widget.authenticatedAppBuilder!(),
-                          ),
-                          icon: const Icon(Icons.login),
-                          label: const Text('Masuk dengan Clerk'),
-                        ),
-                      ],
+          : _WelcomeScreen(
+              onDemo: _startDemo,
+              onLogin: widget.authenticatedAppBuilder == null
+                  ? null
+                  : () => setState(
+                      () =>
+                          _authenticatedApp = widget.authenticatedAppBuilder!(),
                     ),
-                  ),
-                ),
-              ),
             ),
+    );
+  }
+}
+
+class _WelcomeScreen extends StatelessWidget {
+  const _WelcomeScreen({required this.onDemo, this.onLogin});
+  final VoidCallback onDemo;
+  final VoidCallback? onLogin;
+  @override
+  Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 24;
+    final start = FilledButton.icon(
+      onPressed: onDemo,
+      icon: const Icon(Icons.arrow_forward_rounded),
+      iconAlignment: IconAlignment.end,
+      label: const Text('Coba demo tanpa internet'),
+    );
+    return Scaffold(
+      bottomNavigationBar: largeText
+          ? StickyBottomActionBar(child: start)
+          : null,
+      body: LoginPanel(
+        title: onLogin == null ? 'Coba setoran warga' : 'Buka buku setoranmu',
+        description: onLogin == null
+            ? 'Coba menimbang setoran dan menukar poin dengan data simulasi.'
+            : 'Cek saldo poinmu atau coba demo dengan data simulasi.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!largeText) start,
+            if (onLogin != null) ...[
+              if (!largeText) const SizedBox(height: AppSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: onLogin,
+                icon: const Icon(Icons.person_outline_rounded),
+                label: const Text('Masuk ke akun saya'),
+              ),
+            ],
+            if (!largeText || onLogin != null)
+              const SizedBox(height: AppSpacing.xl),
+            const DemoPassbook(),
+            if (onLogin == null && !EnvConfig.explicitlyDemo) ...[
+              const SizedBox(height: AppSpacing.md),
+              const _SetupDetails(),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -289,6 +337,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(accessibilitySettingsProvider);
+    final launcher = context.findAncestorStateOfType<_DemoEntryAppState>();
     return MaterialApp.router(
       title: 'ZeroSampah',
       debugShowCheckedModeBanner: false,
@@ -296,9 +345,16 @@ class _MyAppState extends ConsumerState<MyApp> {
       locale: const Locale('id', 'ID'),
       supportedLocales: _appLocales,
       localizationsDelegates: _appLocalizations,
-      builder: (context, child) => ClerkErrorListener(
-        child: _accessibleContent(context, child, settings),
-      ),
+      builder: (context, child) {
+        final content = _accessibleContent(context, child, settings);
+        if (launcher == null) return content;
+        // Keep the demo shortcut outside the focus order while an account
+        // dialog or a secondary page owns navigation.
+        return NotificationListener<NavigationNotification>(
+          onNotification: launcher._onAccountNavigation,
+          child: content,
+        );
+      },
       routerConfig: _router!,
     );
   }
@@ -306,72 +362,54 @@ class _MyAppState extends ConsumerState<MyApp> {
 
 /// Shown when the required public authentication configuration is missing.
 class _SetupNeededApp extends StatelessWidget {
-  const _SetupNeededApp({this.onStartDemo});
-  final VoidCallback? onStartDemo;
-
+  const _SetupNeededApp();
   @override
-  Widget build(BuildContext context) {
-    return _EntryMaterialApp(
-      home: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.settings_suggest,
-                    size: 64,
-                    color: AppColors.green700,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Konfigurasi diperlukan',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (onStartDemo != null) ...[
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: onStartDemo,
-                      icon: const Icon(Icons.offline_bolt_outlined),
-                      label: const Text('Coba demo tanpa internet'),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Salin .env.example ke .env, isi konfigurasi publik, lalu '
-                    'mulai ulang aplikasi. Nilai juga dapat diberikan melalui '
-                    '--dart-define=NAMA_VARIABEL=nilai.\n\n'
-                    'Wajib untuk masuk:\n'
-                    '\u2022 CLERK_PUBLISHABLE_KEY (autentikasi Clerk)\n\n'
-                    'Konfigurasi backend:\n'
-                    '\u2022 SUPABASE_URL\n'
-                    '\u2022 SUPABASE_ANON_KEY (key publik)\n'
-                    '\u2022 DEMO_MODE=true untuk pengembangan mode demo; '
-                    'default aktif jika SUPABASE_URL kosong.\n\n'
-                    'Opsional:\n'
-                    '\u2022 MAPBOX_ACCESS_TOKEN (peta)\n'
-                    '\u2022 GEMINI_API_KEY (hanya pengembangan lokal jika '
-                    'Edge Function belum aktif; kosongkan sebelum build release).\n\n'
-                    'Jangan simpan secret server dalam konfigurasi aplikasi.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(height: 1.5),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => const _EntryMaterialApp(
+    home: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: AppSpacing.cardPadding,
+            child: ResponsiveContentShell(
+              maxWidth: 440,
+              child: _SetupDetails(),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+class _SetupDetails extends StatelessWidget {
+  const _SetupDetails();
+  @override
+  Widget build(BuildContext context) => AppSurfaceCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        const IconStamp(Icons.settings_outlined),
+        const SectionHeader('Konfigurasi diperlukan'),
+        Text(
+          'Untuk mengaktifkan akun, isi konfigurasi publik di .env atau melalui --dart-define, lalu mulai ulang aplikasi.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const Text(
+          'CLERK_PUBLISHABLE_KEY\nSUPABASE_URL\nSUPABASE_ANON_KEY\nDEMO_MODE',
+        ),
+      ],
+    ),
+  );
 }
 
 class _EntryMaterialApp extends StatelessWidget {
-  const _EntryMaterialApp({required this.home});
+  const _EntryMaterialApp({
+    required this.home,
+    this.childHandlesNavigation = false,
+  });
   final Widget home;
+  final bool childHandlesNavigation;
 
   @override
   Widget build(BuildContext context) => ProviderScope(
@@ -385,9 +423,11 @@ class _EntryMaterialApp extends StatelessWidget {
           locale: const Locale('id', 'ID'),
           supportedLocales: _appLocales,
           localizationsDelegates: _appLocalizations,
+          // Clerk's recovery and provider dialogs use the root navigator. When
+          // the account app is open, its navigator must own those dialogs.
           builder: (context, child) =>
-              _accessibleContent(context, child, settings),
-          home: home,
+              _accessibleContent(context, child ?? home, settings),
+          home: childHandlesNavigation ? null : home,
         );
       },
     ),

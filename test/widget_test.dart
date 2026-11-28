@@ -122,8 +122,11 @@ void main() {
     (tester) async {
       stubAssets('DEMO_MODE=true\n');
       Future<void> openSettings() async {
-        await tester.tap(find.text('Coba demo tanpa internet'));
+        final start = find.text('Coba demo tanpa internet').hitTestable();
+        expect(start, findsOneWidget);
+        await tester.tap(start);
         await tester.pumpAndSettle();
+        expect(find.byTooltip('Profil dan skenario demo'), findsOneWidget);
         await tester.tap(find.byTooltip('Pengaturan aksesibilitas'));
         await tester.pumpAndSettle();
       }

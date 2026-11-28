@@ -1,7 +1,294 @@
-# Kelanjutan sesi — 19 November 2026
+# Kelanjutan sesi (28 November 2026)
 
 Checkpoint ini melanjutkan `SUPABASE_DEPLOYMENT_STATUS.md` setelah pergantian
 akun percakapan. Perubahan lama di working tree dipertahankan.
+
+## 28 November: Tombol Bantuan & Tur Fitur Interaktif
+
+Menambahkan tombol **Bantuan** responsif (`HelpActionButton`) di bar atas layar
+utama Warga (**Beranda**, **Pilah AI**, **Setor QR**, **Komunitas**) dan Mode
+Operator (**Scan Setoran**, **Rekap & Harga**). Tombol tampil sebagai pil
+berbingkai `? Bantuan` pada layar standar/lebar dan otomatis menyusut menjadi
+ikon `48dp` pada lebar `< 380dp` atau skala teks `> 125%`, serta berubah ke
+gaya aktif saat tur berjalan.
+
+Mengetuk **Bantuan** membuka lembar panduan cepat (`AppHelpSheet`) berisi kartu
+mulai tur interaktif, ringkasan 4 tahap alur ZeroSampah, daftar lompat langsung
+ke fitur, serta 3 FAQ spesifik produk. Saat tur dijalankan, `AppTourDock`
+menempel tepat di atas `HomeNavigationBar` tanpa memblokir layar, berpindah tab
+secara langsung untuk **5 langkah Warga** dan **3 langkah Operator** (termasuk
+tombol **Tur Operator** pada langkah terakhir Warga di Mode Simulasi), sinkron
+dengan ketukan tab manual, serta mendukung tombol `Escape` dan kontras tinggi
+teks `200%` di `320×640`.
+
+Analisis `lib` dan `test` bersih (`0 issues`), seluruh **173 tes Flutter** lulus
+(termasuk `test/app_tour_test.dart`), serta `verify_web_demo.py` dan uji klik
+Chrome lintas ponsel, desktop, Mode Operator, dan `320×640` kontras tinggi
+`200%` lulus dengan nol galat halaman dan nol permintaan eksternal.
+
+[Beranda & Bantuan](../build/tour-review/01-beranda-bantuan-phone.png) ·
+[Lembar panduan ponsel](../build/tour-review/02-help-sheet-phone.png) ·
+[Lembar panduan desktop](../build/tour-review/03-help-sheet-desktop.png) ·
+[Tur Warga langkah 1](../build/tour-review/04-tour-step1-beranda-phone.png) ·
+[Tur Setor QR desktop](../build/tour-review/06-tour-step3-setor-desktop.png) ·
+[Tur Komunitas & handoff Operator](../build/tour-review/07-tour-step5-komunitas-desktop.png) ·
+[Tur Operator desktop](../build/tour-review/08-tour-operator-step1-desktop.png) ·
+[Kontras tinggi 200% 320dp](../build/tour-review/10-tour-hc-200-320dp.png)
+
+## 28 November: Navigasi utama & sub-navigasi Komunitas
+
+`HomeNavigationBar` dipisah ke `lib/features/home/widgets/home_navigation_bar.dart`
+dengan permukaan kertas hangat `#FAF7F0`, penanda aktif cap hijau tua `#14532D`
+ber-radius `10px`, lencana jumlah tiket QR aktif pada **Setor QR** / **Scan
+Setoran**, serta dok tengah proporsional (`<= 680dp`, dilengkapi penanda
+**Operator** pada mode petugas) di layar tablet/desktop agar ikon tidak lagi
+merentang penuh `1280px`. Header dan `TabBar` di `CommunityHubScreen` juga
+disejajarkan ke lebar konten `1120px` dengan penanda aktif `#14532D` yang
+seragam dan tombol **Lapor** berbingkai tegas.
+
+Analisis `lib` dan `test` bersih, seluruh **169 tes Flutter** lulus, serta
+`verify_web_demo.py` dan uji klik Chrome lintas mode Warga, Komunitas,
+Operator, dan kontras tinggi teks `200%` (`320×640`) selesai dengan nol galat
+halaman dan nol permintaan eksternal.
+
+[Beranda ponsel](../build/navbar-review/01-citizen-beranda-phone.png) ·
+[Beranda desktop](../build/navbar-review/02-citizen-beranda-desktop.png) ·
+[Komunitas desktop](../build/navbar-review/04-komunitas-kegiatan-desktop.png) ·
+[Operator desktop](../build/navbar-review/08-operator-desktop.png) ·
+[Kontras tinggi 200%](../build/navbar-review/09-navbar-hc-200-320dp.png)
+
+## 28 November: Kegiatan warga di Komunitas
+
+Tab **Kegiatan** memakai tata letak papan agenda Banyumas yang selaras dengan
+**Peringkat** dan **Hadiah** (hijau hutan tua `#163D32`, kertas hangat
+`#FAF7F0`, tipografi `DM Serif Text` + `Plus Jakarta Sans`, serta ilustrasi
+cetak cukil lokal `kegiatan-banyumas.webp`). Jadwal terdekat tampil menonjol
+sekali di atas (atau di kolom kiri pada layar lebar), diikuti daftar kronologis
+per bulan. Tab **Saya ikuti** mengumpulkan kegiatan terdaftar dengan penanda
+samping hijau, dan menu **Status** menyaring jadwal tanpa memutus hit-test.
+Halaman **Detail kegiatan** dan **Buat kegiatan** ikut memakai kartu pengumuman
+dan panel jadwal berdurasi otomatis yang konsisten.
+
+Analisis `lib` dan `test` selesai tanpa temuan, dan seluruh **166 tes Flutter**
+lulus. Uji demo offline di Chrome memverifikasi agenda ponsel (`390×844` &
+`360×800`), tablet (`768×950`), desktop (`1280×840`), pendaftaran/pembatalan
+kepesertaan, tab **Saya ikuti**, filter status kosong, validasi **Buat
+kegiatan**, serta mode kontras tinggi teks `200%` pada `320×640` dengan nol
+galat konsol dan nol permintaan eksternal.
+
+[Agenda ponsel](../build/kegiatan-review/01-phone-agenda.png) ·
+[Agenda desktop](../build/kegiatan-review/04-desktop-agenda.png) ·
+[Detail kegiatan](../build/kegiatan-review/05-desktop-detail.png) ·
+[Buat kegiatan](../build/kegiatan-review/10-desktop-create.png) ·
+[Teks 200% kontras tinggi](../build/kegiatan-review/13-high-contrast-200-agenda.png)
+
+## 27 November — Peringkat di Komunitas
+
+Peringkat komunitas membandingkan berat setoran per 100 warga. Tiga komunitas
+teratas tampil bersama, dan penanda **Komunitas saya** menunjukkan posisi warga.
+Ketuk nama komunitas untuk melihat total setoran, perkiraan penduduk, dan cara
+menghitung skor. Warga bisa bergabung dari rincian tersebut. Tab **Warga individu**
+mengurutkan nama samaran berdasarkan saldo poin.
+
+Analisis `lib` dan `test` bersih. Seluruh 148 tes Flutter lulus, termasuk
+perpindahan fokus dengan tombol panah, Home, End, Tab, dan Shift+Tab.
+Di Chrome, warga dapat membuka rincian dengan keyboard, berpindah tab,
+membatalkan permintaan bergabung, lalu mengonfirmasi dan melihat penanda
+keanggotaan berpindah. Demo lokal mencatat nol galat halaman dan nol permintaan
+jaringan eksternal.
+
+[Peringkat di ponsel](../build/peringkat-review/komunitas-360.png) ·
+[Peringkat di desktop](../build/peringkat-review/desktop.png) ·
+[Teks 200% dan kontras tinggi](../build/peringkat-review/aksesibilitas.png) ·
+[Hasil uji Chrome](../build/peringkat-review/result.json)
+
+## 27 November — Beranda warga
+
+Beranda merangkum berat terverifikasi, jumlah setoran, tabungan dan saldo poin
+dalam satu tempat. **Buka tiket** membuka QR yang paling dekat masa
+kedaluwarsanya. Jika tidak ada QR aktif, **Lihat struk** membuka setoran
+terakhir yang sudah ditimbang. Pada desktop, ringkasan berdampingan dengan
+tiket dan pintasan. Pada ponsel, keduanya berada di atas tren tujuh minggu.
+Tantangan yang bonusnya sudah bisa diklaim muncul lebih dulu.
+
+Dalam uji Chrome pada demo rilis, penimbangan 2,40 kg mengubah total dari
+4,50 kg menjadi 6,90 kg dan mengganti pintasan QR dengan struk. Dalam skenario
+terpisah, klaim 30 poin memperbarui saldo dari 185 menjadi 215 poin.
+Pemeriksaan mencakup pintasan, tiga tampilan tren, rincian mingguan melalui
+keyboard, panduan B3, serta kontras tinggi dan teks 200% pada lebar 320 px.
+Kedua uji browser selesai tanpa galat halaman atau permintaan eksternal.
+Analisis `lib` dan `test` bersih dan seluruh 143 tes Flutter lulus.
+
+[Beranda ponsel](../build/beranda-review/final/beranda-phone.png) ·
+[Beranda desktop](../build/beranda-review/final/beranda-desktop.png) ·
+[Teks 200%](../build/beranda-review/final/beranda-320-high-contrast-200.png) ·
+[Hasil uji Chrome](../build/beranda-review/final/result.json)
+
+## 27 November — Peta setoran Banyumas
+
+Pada peta offline Purwokerto, nomor penanda cocok dengan nomor di daftar
+**Tujuan terdekat**. Di ponsel, daftar berada di bawah peta. Pada desktop
+1280 × 840, peta dan daftar tampil berdampingan dan ketiga filter lokasi serta
+laporan terlihat di atas navigasi bawah.
+
+Dalam demo, memilih **Organik Kebun** menampilkan enam dari sepuluh lokasi.
+Daftar menunjukkan harga per kilogram dan rincian lokasi menempatkan bahan
+pilihan di urutan pertama. Uji Chrome juga mengonfirmasi bahwa **Setor ke sini**
+membawa tujuan yang dipilih, Bank Sampah Sokanegara, ke formulir Setor QR.
+
+Seluruh **142 tes Flutter lulus**. Tes penanda memeriksa bahwa kesepuluh lokasi
+demo masing-masing memiliki area sentuh minimal 48 dp tanpa tumpang tindih
+pada lebar 320, 390 dan 1280 dp. Analisis `lib` dan `test` selesai tanpa
+temuan. Pemeriksaan Chrome pada build rilis demo mencakup kontras tinggi
+dengan teks 200% pada lebar 320 px. Geometri peta dimuat dari aset lokal dan
+tidak ada permintaan eksternal atau galat halaman selama pengujian.
+
+[Peta ponsel](../build/peta-review/after/peta-phone.png) ·
+[Peta desktop](../build/peta-review/after/peta-desktop.png) ·
+[Filter Organik Kebun](../build/peta-review/after/peta-organik-phone.png) ·
+[Hasil uji Chrome](../build/peta-review/after/result.json)
+
+## 27 November — Ilustrasi loket dan katalog bahan Setor QR
+
+Sampul buku setoran memperlihatkan warga menunjukkan ponsel kepada petugas di
+meja timbang. Formulir menampilkan gambar, nama, dan tarif per kilogram untuk
+bahan yang diterima di tujuan terpilih. Mengetuk gambar membuka kolom berat.
+Setelah bahan pertama dipilih, tombol **Tambah jenis sampah** membuka daftar
+bahan lain. Gambar yang sama mengikuti bahan ke rincian timbang dan struk.
+
+Sepuluh ilustrasi bahan dan gambar loket tersedia sebagai aset WebP lokal.
+Tampilan teks besar memakai satu kolom agar nama dan tarif tetap terbaca.
+
+Seluruh 138 tes Flutter lulus. Uji demo offline di Chrome mencakup pemilihan
+bahan pada teks 200%, pembacaan QR dari layar ponsel dan desktop, serta
+pembukaan kembali struk setelah penimbangan. Uji berjalan tanpa permintaan
+eksternal atau galat halaman.
+
+[Formulir ponsel](../build/ui-overhaul/setor-illustrated/form-phone.png) ·
+[Katalog bahan](../build/ui-overhaul/setor-illustrated/materials-phone.png) ·
+[Desktop](../build/ui-overhaul/setor-illustrated/form-desktop.png) ·
+[Hasil pengujian](../build/ui-overhaul/setor-illustrated/result.json)
+
+## 27 November — Setor QR
+
+Buku setoran menampilkan saldo, berat yang sudah ditimbang, dan pintasan ke QR
+aktif. Dari **Setoran baru**, warga memilih tujuan, menambah jenis sampah yang
+diterima, lalu mengisi berat untuk melihat estimasi. Berat yang dikoreksi tetap
+tersimpan saat warga membuka **Riwayat** dan kembali ke formulir.
+
+Tiket menempatkan QR di atas rincian pada ponsel dan di sampingnya pada layar
+lebar. **Kode manual** membuka salinan lengkap untuk petugas. Ketika masa
+berlaku habis, layar tiket dan riwayat langsung memperbarui status. Setelah
+penimbangan, warga dapat membuka kembali struk berisi berat akhir, nilai
+tabungan, dan poin.
+
+Di Chrome, tiket demo untuk **0,75 kg PET** menghasilkan **Rp2.250 dan 15
+poin** setelah simulasi penimbangan. Kode yang disalin sama persis dengan
+hasil pembacaan QR dari tangkapan layar. Pada lebar layar 320 px, sisi QR
+bertambah dari 170 menjadi **255 px**. Pada lebar 390 dan 1.280 px, sisinya
+**340 px**. Dengan kontras tinggi dan teks 200% di lebar 320 px, pintasan
+**Buka QR aktif** bisa dipilih sendiri dan QR terbaca segera setelah tiket
+dibuka, tanpa menggulir.
+
+Seluruh **137 tes Flutter** lulus dan analisis `lib` serta `test` selesai
+tanpa temuan. Kedua uji Chrome pada build rilis web demo mencatat nol
+permintaan eksternal dan nol galat halaman.
+
+[Formulir dan estimasi](../build/ui-overhaul/setor-review/estimate-phone.png) ·
+[Tiket 320 px](../build/ui-overhaul/setor-review/ticket-320.png) ·
+[Tiket teks 200%](../build/ui-overhaul/setor-review/ticket-320-high-contrast-200.png) ·
+[Struk](../build/ui-overhaul/setor-review/verified-phone.png) ·
+[Hasil uji QR](../build/ui-overhaul/setor-review/result.json)
+
+## 26–27 November — Pilah AI
+
+Layar foto memakai ilustrasi botol utuh sebagai contoh cara membingkai sampah.
+Warga bisa mengambil foto, memilih dari galeri, atau langsung mengisi kategori
+dan berat. Jika foto gagal dikenali, pilihan manual muncul sebelum tombol
+untuk mencoba lagi.
+
+Hasil menampilkan petunjuk pemilahan, perkiraan berat dan nilai per barang.
+Di layar lebar, ringkasan setoran berada di samping daftar barang. Warga dapat
+mengoreksi berat sebelum membuat tiket, atau mengurungkan penghapusan barang.
+
+Seluruh 135 tes Flutter lulus. Pada lebar 320 dp dan ukuran teks 200%, kontrol
+koreksi dan hapus dapat berpindah baris. Uji formulir manual juga memeriksa
+penyimpanan berat 0,75 kg ketika papan ketik terbuka dan kontras tinggi aktif.
+
+Uji demo offline di Chrome memeriksa bahwa pesan pemindaian terlihat setelah
+foto dipilih dari galeri. Ketika pengenalan gagal, warga berhasil memasukkan
+0,65 kg secara manual. Kedua pemeriksaan browser selesai dengan nol permintaan
+eksternal dan nol galat halaman.
+
+[Pilah AI di ponsel](../build/ui-overhaul/pilah-review/scan-phone.png) ·
+[Hasil di ponsel](../build/ui-overhaul/pilah-review/results-phone.png) ·
+[Ringkasan di desktop](../build/ui-overhaul/pilah-review/results-desktop.png)
+
+## 26 November malam — pemulihan kata sandi
+
+Dari layar kata sandi, **Lupa kata sandi?** kini menampilkan alamat yang sudah
+dimasukkan. Warga dapat meminta kode, membuat kata sandi baru, mengirim ulang
+kode, atau kembali ke layar masuk. Setelah pengiriman ulang, fokus kembali ke
+kolom kode yang kosong. Pintasan demo tersembunyi saat dialog terbuka.
+
+Di web, kontrol aksesibilitas tersedia sejak aplikasi dibuka. Uji Chrome
+memeriksa bahwa pilihan teks dan masukan kata sandi tetap tersimpan ketika
+pengguna beralih dari mouse ke kontrol aksesibilitas.
+
+Pengujian memakai respons Clerk simulasi. Chrome mencapai beranda setelah
+permintaan pertama ditolak, kode salah dikoreksi, dan kata sandi baru diterima.
+Pengujian widget memastikan ketukan berulang hanya mengirim satu permintaan.
+Analisis Flutter untuk `lib` dan `test` selesai tanpa temuan. Seluruh 134 tes
+Flutter lulus. Demo offline di Chrome mencatat nol permintaan eksternal dan
+nol galat halaman.
+
+[Pratinjau pemulihan](../build/login-design/login-review/pemulihan.png) ·
+[Formulir kode dan kata sandi baru](../build/login-design/login-review/pemulihan-kode.png)
+
+## 26 November — pembaruan visual buku setoran
+
+Sampul kini memakai ilustrasi cetak cukil bank sampah di kaki Gunung Slamet.
+Di desktop, sampul dan formulir tampil sebagai dua halaman buku. Di ponsel,
+ilustrasi berada di samping judul sampul agar kolom email mudah dijangkau.
+Langkah kata sandi dan kode menampilkan alamat email beserta tombol untuk
+menggantinya. Teks pembuka demo diperpendek agar kedua pilihan masuk
+terjangkau pada layar 360 × 640.
+
+Analisis Flutter bersih dan semua 133 tes lulus. Pada ukuran teks standar,
+Chrome mengukur jarak antara tombol Google dan bilah demo sebesar 20 px
+di layar 320 × 640 dan 16 px di layar 360 × 640 sebelum halaman digulir.
+
+Pratinjau Chrome tersedia untuk [ponsel](../build/login-design/login-review/masuk.png),
+[desktop](../build/login-design/login-review/masuk-desktop.png), dan
+[kata sandi](../build/login-design/login-review/kata-sandi.png).
+
+<details>
+<summary>Sumber ilustrasi sampul</summary>
+
+[Ilustrasi WebP lokal](../assets/images/banyumas-passbook.webp) berukuran
+1008 × 672 piksel. Gambar dibuat dengan ImageGen bawaan memakai prompt berikut.
+
+> Use case: illustration-story. Create the finished art plate for a printed Indonesian savings passbook cover. Wide landscape composition 3:2, full bleed, flat vintage hand-pulled linocut in exactly four inks: deep forest green, muted fern, butter cream, small accents of ochre gold. A Central Javanese village waste bank at the foot of Mount Slamet. A striking large vintage metal mechanical scale with dial and bundled cardboard is the hero in the lower right foreground. On the middle left an open-sided sorting pavilion with a tiled roof and neatly stacked deposit sacks, behind it layered fields, banana leaves, distant volcano and a small sun. Hand-carved dry ink edges and broad, elegant confident shapes, limited fine hatching, strong silhouette readable as a thumbnail. Composition fills entire horizontal image naturally, like a collectible block print by an accomplished contemporary printmaker. Absolutely no lettering, numbers, typography, border, UI, or mockup. This is only the scenic illustration. Flat orthographic print, no photo of paper.
+
+</details>
+
+## 26 November — layar masuk dan koreksi kata sandi
+
+Pekerjaan terakhir berfokus pada layar masuk dengan sampul buku setoran
+Banyumas. Di HP, kolom kata sandi kini memakai lebar penuh. Tombol
+**Tampilkan** dan **Sembunyikan** berada di samping label. Kesalahan isian
+hilang ketika pengguna mulai mengoreksi teks. Chrome mempertahankan fokus
+dan mengirim kata sandi yang baru diketik setelah percobaan yang ditolak.
+
+Seluruh 133 tes Flutter lulus. Analisis `lib` dan `test` selesai tanpa temuan.
+Uji Chrome memakai respons Clerk simulasi dan mencapai beranda lewat kata sandi
+maupun kode email. Uji juga mencakup kontras tinggi dengan teks 200% pada lebar
+320 px. Demo offline mencatat nol permintaan eksternal dan nol galat halaman.
+
+Uji regresi ada di [login_panel_test.dart](../test/login_panel_test.dart).
+Tangkapan layar lokal tersedia untuk [ponsel](../build/login-design/login-review/masuk.png),
+[desktop](../build/login-design/login-review/masuk-desktop.png), dan
+[langkah kata sandi](../build/login-design/login-review/kata-sandi.png).
 
 ## 19 November, 03:15 WIB — hasil Pilah AI versi 5 di LTE
 

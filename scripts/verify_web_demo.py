@@ -26,9 +26,37 @@ def expect_painted_text(locator):
             raise AssertionError(f'No visible text in {locator}')
 
 
+def check_weekly_details(page):
+    # The dashboard is a lazy Flutter ListView. Scroll its painted surface until
+    # the disclosure, which has its own accessible name, is in the viewport.
+    details = page.get_by_role('button', name='Rincian per minggu', exact=True)
+    page.mouse.move(160, 450)
+    for _ in range(40):
+        box = details.bounding_box() if details.count() else None
+        if box and 72 <= box['y'] <= 520:
+            break
+        page.mouse.wheel(0, box['y'] - 280 if box else 240)
+        page.wait_for_timeout(150)
+    else:
+        raise AssertionError('Weekly details control is unreachable on the dashboard')
+
+    details.focus()
+    page.keyboard.press('Enter')
+    current = re.compile(r'^Minggu ini\. Total [\d.,]+ kg\. Organik [\d.,]+ kg\. Daur ulang [\d.,]+ kg$')
+    surface = page.locator('flt-semantics-host')
+    row = surface.get_by_text(current).or_(surface.get_by_label(current)).first
+    expect(row).to_be_visible()
+    page.keyboard.press('Enter')
+    expect(row).to_have_count(0)
+
+
 def check_offline_scan(page, control):
     page.get_by_role('tab', name='Pilah AI', exact=True).click()
-    loading = control('Mengenali foto dan menyiapkan panduan pilah...')
+    # Flutter also announces live regions through an offscreen 1px DOM node.
+    # Capture the bounds of the on-canvas status label itself.
+    status = 'Mengenali foto dan menyiapkan panduan pilah...'
+    surface = page.locator('flt-semantics-host')
+    loading = surface.get_by_text(status, exact=True).or_(surface.get_by_label(status, exact=True)).first
     # Hold the first image read so the loading frame after file selection can be observed.
     page.evaluate("""() => {
         const read = FileReader.prototype.readAsArrayBuffer;
@@ -85,36 +113,53 @@ def check_demo(build):
             def control(name):
                 return page.get_by_label(name, exact=True).or_(page.get_by_text(name, exact=True)).first
 
-            def open_home():
-                page.locator('flt-semantics-placeholder').evaluate('(node) => node.click()')
-                control('Coba demo tanpa internet').click()
+            def open_launcher():
+                start = page.get_by_role('button', name='Coba demo tanpa internet', exact=True)
+                # Previously built demos use Flutter's opt-in accessibility button.
+                placeholder = page.locator('flt-semantics-placeholder')
+                start.or_(placeholder).first.wait_for(state='attached')
+                placeholder.evaluate_all('(nodes) => nodes[0]?.click()')
+                return start
 
             def open_settings():
-                open_home()
+                open_launcher().click()
                 control('Pengaturan aksesibilitas').click()
                 expect(control('Aksesibilitas')).to_be_visible()
 
             page.route('**/*', local_only)
             page.goto(f'http://{authority}', wait_until='domcontentloaded')
-            open_home()
+            open_launcher().press('Enter')
+            check_weekly_details(page)
             check_offline_scan(page, control)
             page.reload(wait_until='domcontentloaded')
             open_settings()
             expect_painted_text(control('Aksesibilitas'))
 
+            contrast = page.get_by_role('switch', name=re.compile('Kontras tinggi'))
+            contrast.click()
+            expect(contrast).to_be_checked()
             control('200%').click()
             selected = page.locator('[aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]')
             active_scale = selected.and_(page.get_by_label('200%', exact=True).or_(
                 page.get_by_text('200%', exact=True)))
             expect(active_scale).to_be_visible()
+            page.set_viewport_size({'width': 320, 'height': 640})
             page.reload(wait_until='domcontentloaded')
-            open_settings()
+            start = open_launcher()
+            expect(start).to_be_in_viewport(ratio=1)
+            size = start.bounding_box()
+            if min(size['width'], size['height']) < 48:
+                raise AssertionError('Demo entry target is smaller than 48 dp')
+            start.click()
+            control('Pengaturan aksesibilitas').click()
+            expect(contrast).to_be_checked()
             expect(active_scale).to_be_visible()
             if errors or external:
                 raise AssertionError(f'{len(errors)} page errors, external hosts: {sorted(external)}')
             browser.close()
-            return dict(viewportWidth=360, scanLoadingPainted=True, offlineManualFormOpened=True,
-                        titlePainted=True, restored200Percent=True,
+            return dict(viewportWidth=360, weeklyDetailsKeyboard=True, scanLoadingPainted=True,
+                        offlineManualFormOpened=True, titlePainted=True, restored200Percent=True,
+                        restoredHighContrast=True, demoEntryFits320=True,
                         pageErrors=len(errors), externalRequests=0)
         finally:
             server.shutdown()

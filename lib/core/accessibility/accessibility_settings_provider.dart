@@ -1,9 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../widgets/page_layout.dart';
+export 'accessibility_settings_screen.dart';
 
 class AccessibilitySettings {
   const AccessibilitySettings({
@@ -83,72 +82,5 @@ class AccessibilitySettingsNotifier extends Notifier<AccessibilitySettings> {
     } on Exception {
       return false;
     }
-  }
-}
-
-class AccessibilitySettingsScreen extends ConsumerWidget {
-  const AccessibilitySettingsScreen({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(accessibilitySettingsProvider);
-    final notifier = ref.read(accessibilitySettingsProvider.notifier);
-
-    Future<void> reportSave(Future<bool> result) async {
-      final saved = await result;
-      if (!saved && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pengaturan berlaku untuk sesi ini. Gagal menyimpan ke perangkat.',
-            ),
-          ),
-        );
-      }
-    }
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Aksesibilitas')),
-      body: PageLayout(
-        children: [
-          SwitchListTile(
-            title: const Text('Kontras tinggi'),
-            subtitle: const Text(
-              'Teks dan tombol utama lebih mudah dibedakan.',
-            ),
-            value: settings.highContrast,
-            onChanged: (v) => reportSave(notifier.update(highContrast: v)),
-          ),
-          const Text(
-            'Ukuran teks minimum',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const Text('Ukuran teks sistem yang lebih besar tetap dihormati.'),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final scale in AccessibilitySettings.textScales)
-                ChoiceChip(
-                  label: Text('${(scale * 100).round()}%'),
-                  selected: settings.textScale == scale,
-                  onSelected: (_) =>
-                      reportSave(notifier.update(textScale: scale)),
-                ),
-            ],
-          ),
-          SwitchListTile(
-            title: const Text('Bantuan suara otomatis'),
-            subtitle: const Text(
-              'Bacakan hasil scan baru dalam Bahasa Indonesia.',
-            ),
-            value: settings.autoSpeak,
-            onChanged: (v) => reportSave(notifier.update(autoSpeak: v)),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Contoh: Pisahkan botol plastik bersih dan kering sebelum disetor.',
-          ),
-        ],
-      ),
-    );
   }
 }

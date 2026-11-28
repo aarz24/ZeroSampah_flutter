@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>ZeroSampah v2 UI/UX Mockups — Part 1 (UI-01 s.d. UI-10)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ==================== 00: DESIGN SYSTEM & CORE UI KIT ==================== -->
+<section class="shot" data-shot="00_design_system_ui_kit">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Design System v2 — "Banyumas Botanical Craft" &amp; Core UI Kit</div>
+      <div class="shot-sub">Referensi visual resmi untuk UI-01, UI-02, UI-03, UI-04 · Token warna, 10 kategori WCAG-AA, tipografi, kartu, status, &amp; async states</div>
+    </div>
+    <span class="shot-tag">UI-01 – UI-04</span>
+  </div>
+
+  <div class="ds-board">
+    <!-- Row 1: Color Surfaces & Brand -->
+    <div>
+      <div class="t-lg" style="margin-bottom:10px;">1. Token Permukaan, Brand &amp; Semantik (Light Mode Default)</div>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-color" style="background:#F6F8F5;border-bottom:1px solid #E2EBE4"></div><div class="swatch-meta"><div class="l-md">Canvas</div><div class="b-sm mono">#F6F8F5</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#FFFFFF;border-bottom:1px solid #E2EBE4"></div><div class="swatch-meta"><div class="l-md">Surface Card</div><div class="b-sm mono">#FFFFFF</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#EDF6F0"></div><div class="swatch-meta"><div class="l-md">Surface Tinted</div><div class="b-sm mono">#EDF6F0</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#FAF7F0"></div><div class="swatch-meta"><div class="l-md">Surface Warm</div><div class="b-sm mono">#FAF7F0</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#15803D"></div><div class="swatch-meta"><div class="l-md">Primary Emerald</div><div class="b-sm mono">#15803D</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:linear-gradient(135deg,#14532D,#166534,#0F766E)"></div><div class="swatch-meta"><div class="l-md">Hero Gradient</div><div class="b-sm mono">#14532D→0F766E</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#0D9488"></div><div class="swatch-meta"><div class="l-md">Botanical Teal</div><div class="b-sm mono">#0D9488</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:linear-gradient(135deg,#B45309,#D97706)"></div><div class="swatch-meta"><div class="l-md">Reward Gold</div><div class="b-sm mono">#B45309→D97706</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#112217"></div><div class="swatch-meta"><div class="l-md">Text Primary</div><div class="b-sm mono">#112217 (13:1)</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#4B6053"></div><div class="swatch-meta"><div class="l-md">Text Muted</div><div class="b-sm mono">#4B6053 (6.2:1)</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#DC2626"></div><div class="swatch-meta"><div class="l-md">Danger</div><div class="b-sm mono">#DC2626</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#E2EBE4"></div><div class="swatch-meta"><div class="l-md">Border Subtle</div><div class="b-sm mono">#E2EBE4 (1px)</div></div></div>
+      </div>
+    </div>
+
+    <!-- Row 2: 10 Distinct Waste Category Badges -->
+    <div>
+      <div class="t-lg" style="margin-bottom:10px;">2. Palet 10 Kategori Sampah Distingtif WCAG-AA (`waste_taxonomy.dart` — Ikon + Warna + Label)</div>
+      <div class="cat-grid">
+        <div class="cat-card"><div class="cat-ico" style="background:#DCFCE7;color:#15803D">🍽</div><div><div class="l-md">Organik Makanan</div><div class="b-sm mono">#15803D · 12.3</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#ECFCCB;color:#3F6212">🌿</div><div><div class="l-md">Organik Kebun</div><div class="b-sm mono">#3F6212 · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#E0F2FE;color:#0284C7">🧴</div><div><div class="l-md">Botol Plastik PET</div><div class="b-sm mono">#0284C7 · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#CCFBF1;color:#0F766E">♻</div><div><div class="l-md">Plastik HDPE/PP</div><div class="b-sm mono">#0F766E · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#FEF3C7;color:#B45309">📦</div><div><div class="l-md">Kertas &amp; Karton</div><div class="b-sm mono">#B45309 · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#F1F5F9;color:#475569">🥫</div><div><div class="l-md">Logam &amp; Kaleng</div><div class="b-sm mono">#475569 · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#D1FAE5;color:#047857">🍾</div><div><div class="l-md">Botol Kaca</div><div class="b-sm mono">#047857 · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#FEF9C3;color:#A16207">🛢</div><div><div class="l-md">Minyak Jelantah</div><div class="b-sm mono">#A16207 · 12.5</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#FEE2E2;color:#B91C1C">🔋</div><div><div class="l-md">B3 &amp; Elektronik</div><div class="b-sm mono">#B91C1C · 12.4</div></div></div>
+        <div class="cat-card"><div class="cat-ico" style="background:#F4F4F5;color:#52525B">🗑</div><div><div class="l-md">Residu / Sachet</div><div class="b-sm mono">#52525B · 12.5</div></div></div>
+      </div>
+    </div>
+
+    <!-- Row 3: Typography + Components + Async States -->
+    <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;">
+      <div class="card">
+        <div class="t-md">3. Skala Tipografi (Plus Jakarta Sans)</div>
+        <div class="display">233 poin <span class="b-sm">displaySmall 28sp</span></div>
+        <div class="h-md">Judul Halaman <span class="b-sm">24sp w700</span></div>
+        <div class="h-sm">Judul Kartu Besar <span class="b-sm">20sp w700</span></div>
+        <div class="t-lg">SectionHeader Standar <span class="b-sm">18sp w700</span></div>
+        <div class="t-md">Judul Item List <span class="b-sm">15sp w600</span></div>
+        <div class="b-md">Isi kartu nyaman dibaca <span class="b-sm">14sp w400</span></div>
+        <div class="b-sm">Caption &amp; metadata • 19 Nov 2026 (12.5sp)</div>
+        <div class="divider"></div>
+        <div class="t-sm">StatusBadge &amp; DemoPill (Ikon + Teks)</div>
+        <div class="chips">
+          <span class="badge success">✓ Terverifikasi</span>
+          <span class="badge warning">⏱ Menunggu</span>
+          <span class="badge danger">✕ Kedaluwarsa</span>
+          <span class="badge info">✦ Mode simulasi</span>
+          <span class="badge gold">★ +48 poin</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="t-md">4. Tombol, Input, InfoBanner &amp; CodeCopyBox</div>
+        <div class="grid-2">
+          <div class="btn grad sm">Buat QR setoran</div>
+          <div class="btn outlined sm">Pilih manual</div>
+        </div>
+        <div>
+          <span class="field-lbl">Botol Plastik PET (kg)</span>
+          <div class="field focused"><span class="tabular">2,40</span><span class="b-sm" style="font-weight:700">kg</span></div>
+        </div>
+        <div class="banner info">
+          <span>ℹ</span>
+          <div><strong>InfoBanner:</strong> Berat dan nilai akhir ditentukan setelah penimbangan petugas.</div>
+        </div>
+        <div class="code-box">
+          <span class="mono" style="font-size:12px;font-weight:600;color:#14532D">ZS-SIM-8F2A91C0</span>
+          <span class="badge success">📋 Salin</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="t-md">5. Async States (`UI-04`)</div>
+        <div class="b-sm" style="font-weight:600">SkeletonCardList (Pengganti ProgressBar Polos)</div>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:12px;">
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="skel" style="width:36px;height:36px;border-radius:10px"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+              <div class="skel" style="height:12px;width:70%"></div>
+              <div class="skel" style="height:10px;width:45%"></div>
+            </div>
+          </div>
+          <div class="skel" style="height:10px;width:90%"></div>
+        </div>
+        <div class="banner danger">
+          <span>⚠</span>
+          <div style="flex:1">
+            <strong>AppErrorView:</strong> Koneksi terganggu. Data setoranmu tetap aman.
+            <div style="margin-top:6px"><span class="badge danger" style="background:#fff">↻ Coba lagi</span></div>
+          </div>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--canvas);border-radius:12px;border:1px solid var(--border)">
+          <div class="t-sm">AppEmptyView</div>
+          <div class="b-sm">Belum ada riwayat setoran. Mulai pilah sampah pertamamu!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 01: ENTRY DEMO & LOGIN (UI-05) ==================== -->
+<section class="shot" data-shot="01_demo_entry_and_login">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Entry Welcome Hero (`DemoEntryApp`) &amp; Login Screen (`LoginScreen`)</div>
+      <div class="shot-sub">Kesan pertama yang memikat juri · BrandLogo di atas, 3 pill nilai utama, CTA offline demo jelas, auth card radius 24 + top accent strip</div>
+    </div>
+    <span class="shot-tag">UI-05</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: DemoEntryApp -->
+    <div class="phone fixed-h" style="background:linear-gradient(180deg,#F6F8F5 0%,#EDF6F0 100%)">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="content" style="justify-content:center;padding-top:28px;gap:20px;">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;">
+          <div class="brand-mark lg">
+            <svg class="ic xl" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          </div>
+          <div>
+            <div class="brand-name lg">ZeroSampah</div>
+            <div class="h-md" style="margin-top:8px;color:var(--ink)">Pilah dari rumah,<br/>dampaknya terukur.</div>
+            <div class="b-md" style="color:var(--muted);margin-top:6px">Platform ekonomi sirkular warga Banyumas untuk SDG 12.</div>
+          </div>
+          <div class="chips" style="justify-content:center">
+            <span class="badge success">📷 Pilah AI</span>
+            <span class="badge info">▦ Setor QR</span>
+            <span class="badge gold">★ Dampak Nyata</span>
+          </div>
+        </div>
+
+        <div class="card xl" style="gap:14px;">
+          <div class="btn grad">
+            <svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Coba demo tanpa internet
+          </div>
+          <div class="banner info">
+            <span>✦</span>
+            <div>Memakai profil simulasi <strong>Rina (RT 05 Karangpucung)</strong> dengan 185 poin &amp; 1 tiket QR siap setor. Tanpa perlu akun atau jaringan.</div>
+          </div>
+          <div class="divider"></div>
+          <div class="btn outlined">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Masuk dengan Clerk
+          </div>
+        </div>
+
+        <div style="text-align:center;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <span>🌿</span> Selaras SDG 12.3 &amp; 12.5 · SEVENT X Tel-U Purwokerto
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone B: LoginScreen -->
+    <div class="phone fixed-h" style="background:linear-gradient(180deg,#F6F8F5 0%,#EDF6F0 100%)">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="content" style="justify-content:center;gap:20px;">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;">
+          <div class="brand">
+            <div class="brand-mark lg" style="width:44px;height:44px;border-radius:14px;">
+              <svg class="ic lg" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            </div>
+            <span class="brand-name lg" style="font-size:24px;">ZeroSampah</span>
+          </div>
+          <div class="b-md" style="color:var(--muted);max-width:290px;">Masuk untuk mulai memilah, setor QR, dan pantau dampakmu</div>
+        </div>
+
+        <div class="card xl" style="padding:0;overflow:hidden;">
+          <div style="height:4px;background:var(--accent-grad);"></div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <div class="h-sm">Masuk ke akunmu</div>
+              <div class="b-sm" style="margin-top:2px">Lanjutkan catatan setoran dan poin terverifikasi.</div>
+            </div>
+            <div>
+              <span class="field-lbl">Alamat email</span>
+              <div class="field focused"><span>rina.warga@example.id</span></div>
+            </div>
+            <div>
+              <span class="field-lbl">Kata sandi</span>
+              <div class="field"><span>••••••••••</span><span class="b-sm">👁</span></div>
+            </div>
+            <div class="btn primary">Lanjutkan</div>
+            <div style="display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;">
+              <div class="divider"></div><span>atau</span><div class="divider"></div>
+            </div>
+            <div class="btn outlined">Daftar akun baru</div>
+          </div>
+        </div>
+
+        <div style="text-align:center;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <svg class="ic sm" style="color:var(--primary)" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+          Autentikasi aman melalui Clerk · Tanpa iklan
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 02: HOME DASHBOARD & CHALLENGES (UI-08) ==================== -->
+<section class="shot" data-shot="02_home_dashboard">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Beranda — ImpactDashboard, Quick Actions, Tantangan &amp; Stacked Chart</div>
+      <div class="shot-sub">Kiri: Bagian atas Beranda (Hero + 1 Primary &amp; 3 Secondary Actions + 2×2 StatTile + Tantangan) · Kanan: Lanjutan Scroll (Chart Switcher + Panduan + Kegiatan)</div>
+    </div>
+    <span class="shot-tag">UI-06 · UI-07 · UI-08</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: Top half of Beranda -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <!-- NO permanent grey demo bar! -->
+      <div class="appbar clean">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+          </div>
+          <span class="brand-name">ZeroSampah</span>
+        </div>
+        <div class="appbar-actions">
+          <div class="icon-btn tinted" title="Pengaturan aksesibilitas">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M5 9h14"/><path d="M12 9v12"/><path d="M9 21l3-6 3 6"/></svg>
+          </div>
+          <div class="avatar-btn" title="Profil dan skenario demo">R</div>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Hero Impact Card -->
+        <div class="hero">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-size:13px;opacity:0.88;">Selamat pagi,</div>
+              <div class="h-md" style="color:#fff;">Halo, Rina</div>
+            </div>
+            <span class="badge glass">✦ Mode simulasi</span>
+          </div>
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:2px;">
+            <div>
+              <div style="font-size:11.5px;opacity:0.82;">Sampah terpilah terverifikasi</div>
+              <div class="display" style="color:#fff;font-size:32px;">4,50 <span style="font-size:16px;font-weight:600;opacity:0.9">kg</span></div>
+            </div>
+            <span class="badge gold-solid" style="padding:7px 12px;font-size:13px;">★ 185 poin</span>
+          </div>
+          <div class="chips" style="gap:6px;margin-top:2px;">
+            <span class="badge glass">🏆 Peringkat #3</span>
+            <span class="badge glass">🔥 2 mgg beruntun</span>
+            <span class="badge glass">✓ 3 setoran</span>
+          </div>
+        </div>
+
+        <!-- Quick Action Strip: 1 Primary + 3 Secondary -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="qa-primary">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;">
+                <svg class="ic lg" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+              <div>
+                <div class="t-md" style="color:#fff;">Pilah Sampah dengan AI</div>
+                <div style="font-size:12px;opacity:0.86;">Foto 1 item atau kantong • panduan instan</div>
+              </div>
+            </div>
+            <span style="font-size:18px;font-weight:700;">→</span>
+          </div>
+          <div class="grid-3">
+            <div class="qa-tile">
+              <div class="stat-icon" style="background:#DCFCE7;color:#15803D"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg></div>
+              <span class="l-md">Setor QR</span>
+            </div>
+            <div class="qa-tile">
+              <div class="stat-icon" style="background:#CCFBF1;color:#0F766E"><svg class="ic" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+              <span class="l-md">Drop-Point</span>
+            </div>
+            <div class="qa-tile">
+              <div class="stat-icon" style="background:#FEF3C7;color:#B45309"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+              <span class="l-md">Tanya EcoBot</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2x2 Impact Metric Grid -->
+        <div>
+          <div class="sec-head" style="margin-bottom:10px;">
+            <span class="t-lg">Ringkasan dampak</span>
+            <span class="sec-link">ⓘ Cara menghitung</span>
+          </div>
+          <div class="grid-2">
+            <div class="stat-tile">
+              <div class="stat-icon" style="background:#DCFCE7;color:#15803D">♻</div>
+              <div class="stat-val">4,50 kg</div>
+              <div class="stat-lbl">Sampah Terpilah</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-icon" style="background:#CCFBF1;color:#0F766E">💰</div>
+              <div class="stat-val">Rp13.500</div>
+              <div class="stat-lbl">Estimasi Nilai</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-icon" style="background:#E0F2FE;color:#0284C7">🌿</div>
+              <div class="stat-val">5,26 kg</div>
+              <div class="stat-lbl">Estimasi CO₂e</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-icon" style="background:#FEF3C7;color:#D97706">★</div>
+              <div class="stat-val">185</div>
+              <div class="stat-lbl">Poin Aktif</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Challenges -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="sec-head">
+            <div>
+              <div class="t-lg">Tantangan minggu ini</div>
+              <div class="b-sm">Reset setiap Senin WIB</div>
+            </div>
+          </div>
+          <div class="card compact">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div class="cat-row">
+                <div class="cat-ico" style="background:#DCFCE7;color:#15803D">🍽</div>
+                <div>
+                  <div class="t-sm">Pekan pilah sisa makanan</div>
+                  <div class="b-sm">SDG 12.3 • Kumpulkan 2 kg organik</div>
+                </div>
+              </div>
+              <span class="badge gold">+50 poin</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:60%"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;">
+              <span style="font-weight:600;color:var(--primary-deep)">1,2 / 2,0 kg (60%)</span>
+              <span style="color:var(--muted)">Kurang 0,8 kg lagi</span>
+            </div>
+          </div>
+          <div class="card compact highlight">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div class="cat-row">
+                <div class="cat-ico" style="background:#FEF3C7;color:#B45309">✨</div>
+                <div>
+                  <div class="t-sm">Minggu tanpa sachet</div>
+                  <div class="b-sm">SDG 12.5 • Scan 3 bahan daur ulang</div>
+                </div>
+              </div>
+              <span class="badge gold">+40 poin</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:100%;background:var(--gold)"></div></div>
+            <div class="btn gold sm" style="width:100%">★ Klaim +40 poin</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg></div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg></div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg></div><span>Peta</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div><span>Komunitas</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: Lower half of Beranda (Trend Switcher + Guide + Events + Reports) -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-title">Beranda (Lanjutan Scroll)</div><span class="badge info">Bagian Bawah</span></div>
+      <div class="content">
+        <!-- Unified 1-Card Trend Chart with Switcher -->
+        <div class="card">
+          <div class="sec-head">
+            <div class="t-lg">Tren dampak 7 minggu</div>
+            <span class="badge success">RT 05 • #3</span>
+          </div>
+          <div class="pill-tabs">
+            <div class="pill-tab">Pribadi</div>
+            <div class="pill-tab active">Komunitas</div>
+            <div class="pill-tab">Banyumas</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <div>
+              <div class="h-sm tabular">54,5 kg <span class="b-sm">terkumpul</span></div>
+              <div class="b-sm">RT 05 RW 02 Karangpucung • 54,5 kg/100 warga</div>
+            </div>
+            <span class="badge info">✦ Simulasi</span>
+          </div>
+          <div class="chart-bars">
+            <div class="bar-col"><div class="bar-stack"><div class="bar-org" style="height:18px"></div><div class="bar-inorg" style="height:16px"></div></div><span class="bar-lbl">-6</span></div>
+            <div class="bar-col"><div class="bar-stack"><div class="bar-org" style="height:24px"></div><div class="bar-inorg" style="height:20px"></div></div><span class="bar-lbl">-5</span></div>
+            <div class="bar-col"><div class="bar-stack"><div class="bar-org" style="height:16px"></div><div class="bar-inorg" style="height:28px"></div></div><span class="bar-lbl">-4</span></div>
+            <div class="bar-col"><div class="bar-stack"><div class="bar-org" style="height:30px"></div><div class="bar-inorg" style="height:32px"></div></div><span class="bar-lbl">-3</span></div>
+            <div class="bar-col"><div class="bar-stack"><div class="bar-org" style="height:22px"></div><div class="bar-inorg" style="height:24px"></div></div><span class="bar-lbl">-2</span></div>
+            <div class="bar-col"><div class="bar-stack"><div class="bar-org" style="height:34px"></div><div class="bar-inorg" style="height:30px"></div></div><span class="bar-lbl">-1</span></div>
+            <div class="bar-col"><span class="bar-val">9,4</span><div class="bar-stack"><div class="bar-org" style="height:40px"></div><div class="bar-inorg" style="height:38px"></div></div><span class="bar-lbl" style="color:var(--primary-deep)">Kini</span></div>
+          </div>
+          <div style="display:flex;gap:14px;font-size:12px;color:var(--muted);">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#15803D;display:inline-block;"></span>Organik</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:3px;background:#0D9488;display:inline-block;"></span>Anorganik daur ulang</span>
+          </div>
+        </div>
+
+        <!-- Panduan Pemilahan Cepat -->
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="t-lg">Panduan pemilahan cepat</div>
+          <div class="card compact">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="cat-row"><div class="cat-ico" style="background:#DCFCE7;color:#15803D">🍽</div><div><div class="t-sm">Organik &amp; Sisa Makanan</div><div class="b-sm">Tiriskan air → pakan maggot BSF / kompos</div></div></div>
+              <span style="color:var(--primary)">▾</span>
+            </div>
+          </div>
+          <div class="card compact">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="cat-row"><div class="cat-ico" style="background:#E0F2FE;color:#0284C7">🧴</div><div><div class="t-sm">Daur Ulang (PET, Kertas, Logam)</div><div class="b-sm">Kosongkan, bilas ringan, keringkan</div></div></div>
+              <span style="color:var(--primary)">▾</span>
+            </div>
+          </div>
+          <div class="card compact">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="cat-row"><div class="cat-ico" style="background:#FEE2E2;color:#B91C1C">🔋</div><div><div class="t-sm">B3 &amp; Residu</div><div class="b-sm">Baterai/lampu pisah khusus; kurangi sachet</div></div></div>
+              <span style="color:var(--primary)">▾</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kegiatan Mendatang -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="sec-head">
+            <span class="t-lg">Kegiatan mendatang</span>
+            <span class="sec-link">Lihat semua →</span>
+          </div>
+          <div class="card compact" style="flex-direction:row;align-items:center;gap:12px;">
+            <div class="cal-pill"><div class="cal-mon">NOV</div><div class="cal-day">22</div></div>
+            <div style="flex:1;min-width:0;">
+              <div class="t-sm">Workshop Maggot BSF Kedungrandu</div>
+              <div class="b-sm">📍 TPST Kedungrandu, Patikraja • 08.00</div>
+            </div>
+            <span style="color:var(--muted)">›</span>
+          </div>
+        </div>
+
+        <!-- Laporan Terbaru -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="sec-head">
+            <span class="t-lg">Laporan terbaru</span>
+            <span class="sec-link">Laporkan →</span>
+          </div>
+          <div class="card compact" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
+            <div class="cat-row">
+              <div class="cat-ico" style="background:#E0F2FE;color:#0284C7">🧴</div>
+              <div>
+                <div class="t-sm">Tumpukan Plastik Sungai Pelus</div>
+                <div class="b-sm">18 Nov 2026 • 2 karung</div>
+              </div>
+            </div>
+            <span class="badge warning">⏱ Menunggu</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/></svg></div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/></svg></div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg></div><span>Peta</span></div>
+        <div class="nav-item"><div class="nav-pill"><svg class="ic" viewBox="0 0 24 24"><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div><span>Komunitas</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 03: PROFILE SHEET & SMART OFFLINE BANNER (UI-06, UI-07) ==================== -->
+<section class="shot" data-shot="03_profile_sheet_and_offline_banner">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Profil Demo Bottom Sheet (`UI-06`) &amp; Smart `OfflineQueueBanner` (`UI-07`)</div>
+      <div class="shot-sub">Kiri: Sheet profil satu lapis (TANPA Card di dalam Sheet) · Kanan: Banner sinkronisasi hanya muncul saat ada data tertunda atau error jaringan</div>
+    </div>
+    <span class="shot-tag">UI-06 · UI-07</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: Demo Profile Sheet -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="sheet-stage">
+        <div class="sheet">
+          <div class="drag-handle"></div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div class="avatar-btn" style="width:52px;height:52px;font-size:20px;">R</div>
+            <div style="flex:1;">
+              <div class="h-sm">Rina • Profil simulasi</div>
+              <div class="chips" style="margin-top:6px;gap:6px;">
+                <span class="badge success">📍 RT 05 RW 02 Karangpucung</span>
+                <span class="badge info">✦ Simulasi lokal</span>
+              </div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div>
+            <div class="t-sm" style="margin-bottom:8px;">Peran aktif dalam simulasi</div>
+            <div class="pill-tabs two">
+              <div class="pill-tab active">👤 Mode Warga</div>
+              <div class="pill-tab">⚖ Mode Operator</div>
+            </div>
+            <div class="b-sm" style="margin-top:6px;">Beralih ke Mode Operator untuk mencoba pemindaian QR dan penimbangan setoran.</div>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="btn tonal">↻ Reset ke Skenario Demo Juri</div>
+            <div class="b-sm" style="text-align:center">Mengembalikan saldo 185 poin, peringkat #3, dan 1 tiket PET 2,4 kg siap setor.</div>
+            <div class="btn danger-tonal">↪ Keluar dari demo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone B: Smart OfflineQueueBanner states -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>Offline</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-title">Varian Smart Sync Banner</div><span class="badge neutral">UI-07</span></div>
+      <div class="content">
+        <div class="b-sm" style="font-weight:700;color:var(--primary-deep)">1. Mode Demo / Online Bersih → Banner TERSEMBUNYI (0 px)</div>
+        <div class="card compact tinted">
+          <div class="b-sm" style="color:var(--primary-deep)">✓ Tidak ada bar abu-abu permanen di atas 5 tab. `OfflineSyncDriver` tetap berjalan di belakang layar.</div>
+        </div>
+
+        <div class="b-sm" style="font-weight:700;color:var(--warning)">2. Ada Data Menunggu Koneksi (`pendingCount &gt; 0`)</div>
+        <div class="banner warning" style="align-items:center;">
+          <span style="font-size:18px;">☁</span>
+          <div style="flex:1;">
+            <div class="t-sm" style="color:#92400E;">2 data menunggu koneksi</div>
+            <div style="font-size:12px;">Otomatis terkirim saat internet kembali.</div>
+          </div>
+          <span class="badge warning" style="background:#fff;padding:6px 10px;">Sinkronkan</span>
+        </div>
+
+        <div class="b-sm" style="font-weight:700;color:var(--danger)">3. Gagal Sinkronisasi (`error != null`)</div>
+        <div class="banner danger" style="align-items:center;">
+          <span style="font-size:18px;">⚠</span>
+          <div style="flex:1;">
+            <div class="t-sm" style="color:#991B1B;">Sinkronisasi belum berhasil</div>
+            <div style="font-size:12px;">Draf tetap aman tersimpan di perangkatmu.</div>
+          </div>
+          <span class="badge danger" style="background:#fff;padding:6px 10px;">Coba lagi</span>
+        </div>
+
+        <div class="b-sm" style="font-weight:700;color:var(--success)">4. Umpan Balik Sukses (`pendingCount: 2 → 0`)</div>
+        <div style="background:#112217;color:#fff;padding:13px 16px;border-radius:12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(0,0,0,0.18);">
+          <span style="color:#4ADE80;">✓</span> Semua data tertunda berhasil disinkronkan
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 04: AI SCAN EMPTY & RESULTS (UI-09) ==================== -->
+<section class="shot" data-shot="04_ai_scan_empty_and_results">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Pilah AI — Hero Dropzone (`Empty`), Scanning &amp; Kartu Hasil Pemilahan</div>
+      <div class="shot-sub">Kiri: Layar awal + contoh overlay pemindaian · Kanan: Hasil klasifikasi terstruktur dengan warna kategori, tooltip koreksi, dan CTA Setor QR</div>
+    </div>
+    <span class="shot-tag">UI-09</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: Empty Hero Dropzone -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar">
+        <div class="appbar-title">Pilah AI</div>
+        <div class="icon-btn tinted" title="Tanya EcoBot">💬</div>
+      </div>
+      <div class="content">
+        <div class="card xl" style="gap:16px;">
+          <div class="dropzone">
+            <div style="width:60px;height:60px;border-radius:18px;background:var(--hero-grad);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(21,128,61,0.22);">
+              <svg class="ic xl" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <div>
+              <div class="h-sm">Kenali, pilah, lalu setorkan</div>
+              <div class="b-sm" style="margin-top:4px;max-width:260px;">Foto sampah rumah tangga untuk panduan pilah instan dan estimasi nilai bank sampah.</div>
+            </div>
+          </div>
+          <div class="btn grad">📷 Foto sampah</div>
+          <div class="grid-2">
+            <div class="btn outlined">🖼 Galeri</div>
+            <div class="btn outlined">✎ Pilih manual</div>
+          </div>
+          <div class="btn tonal sm" style="width:100%">✦ Coba contoh demo</div>
+        </div>
+
+        <!-- Scanning state preview card -->
+        <div class="card compact" style="background:#112217;color:#fff;border-color:#14532D;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:44px;height:44px;border-radius:12px;background:rgba(74,222,128,0.2);border:1.5px solid #4ADE80;display:flex;align-items:center;justify-content:center;color:#4ADE80;font-weight:800;">◌</div>
+            <div>
+              <div class="l-md" style="color:#4ADE80;">Status saat memindai (teks wajib test):</div>
+              <div class="b-sm" style="color:#E2EBE4;">Mengenali foto dan menyiapkan panduan pilah...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EcoBot tip card -->
+        <div class="card compact tinted" style="flex-direction:row;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="brand-mark" style="border-radius:999px;">🌿</div>
+            <div>
+              <div class="t-sm">Bingung jenis sampahnya?</div>
+              <div class="b-sm">Tanya EcoBot untuk tips daur ulang</div>
+            </div>
+          </div>
+          <span style="color:var(--primary);font-weight:700;">→</span>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item active"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: AI Scan Results -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar">
+        <div class="appbar-title">Hasil Pilah AI</div>
+        <div class="appbar-actions">
+          <div class="icon-btn tinted" title="Bacakan hasil pilah">🔊</div>
+          <div class="icon-btn" title="Foto ulang">↻</div>
+        </div>
+      </div>
+      <div class="content">
+        <!-- Result header -->
+        <div class="card compact tinted">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge success">✓ Keyakinan AI 92%</span>
+            <span class="badge info">✦ Contoh simulasi</span>
+          </div>
+          <div class="b-sm" style="color:var(--ink);">Pisahkan botol bersih dari sisa makanan agar nilai jual dan kualitas kompos tetap tinggi.</div>
+        </div>
+
+        <!-- Item Card 1: PET -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div class="cat-row">
+              <div class="cat-ico" style="background:#E0F2FE;color:#0284C7">🧴</div>
+              <div>
+                <div class="t-md">Botol Air Mineral PET</div>
+                <div class="b-sm" style="color:#0284C7;font-weight:600;">Botol Plastik PET • SDG 12.5</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <div class="icon-btn tinted" style="width:36px;height:36px;" title="Koreksi Botol Air Mineral PET">✎</div>
+              <div class="icon-btn" style="width:36px;height:36px;color:var(--danger);" title="Hapus">🗑</div>
+            </div>
+          </div>
+          <div style="background:var(--canvas);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--primary-deep);" class="tabular">
+            0.65 kg - Rp2.730 - 13 poin (estimasi)
+          </div>
+          <div style="background:var(--tinted);border-radius:12px;padding:10px 12px;display:flex;gap:8px;font-size:12.5px;color:var(--ink);">
+            <span>💡</span>
+            <div>Kosongkan sisa air, lepas label plastik, lalu remukkan botol sebelum disetor ke bank sampah.</div>
+          </div>
+        </div>
+
+        <!-- Item Card 2: Organik -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div class="cat-row">
+              <div class="cat-ico" style="background:#DCFCE7;color:#15803D">🍽</div>
+              <div>
+                <div class="t-md">Sisa Nasi &amp; Sayur</div>
+                <div class="b-sm" style="color:#15803D;font-weight:600;">Organik / Sisa Makanan • SDG 12.3</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <div class="icon-btn tinted" style="width:36px;height:36px;">✎</div>
+              <div class="icon-btn" style="width:36px;height:36px;color:var(--danger);">🗑</div>
+            </div>
+          </div>
+          <div style="background:var(--canvas);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--primary-deep);" class="tabular">
+            0.80 kg - Rp400 - 8 poin (estimasi)
+          </div>
+          <div style="background:var(--tinted);border-radius:12px;padding:10px 12px;display:flex;gap:8px;font-size:12.5px;color:var(--ink);">
+            <span>💡</span>
+            <div>Tiriskan kuah berlebih; masukkan wadah tertutup untuk pakan maggot BSF di TPST/KSM.</div>
+          </div>
+        </div>
+
+        <!-- Totals Card -->
+        <div class="card highlight">
+          <div class="t-md">Ringkasan estimasi setoran</div>
+          <div class="grid-2" style="gap:8px;">
+            <div style="background:#fff;border-radius:12px;padding:10px;border:1px solid var(--border);"><div class="b-sm">Total Berat</div><div class="t-md tabular">1,45 kg</div></div>
+            <div style="background:#fff;border-radius:12px;padding:10px;border:1px solid var(--border);"><div class="b-sm">Estimasi Nilai</div><div class="t-md tabular" style="color:var(--primary)">Rp3.130</div></div>
+            <div style="background:#fff;border-radius:12px;padding:10px;border:1px solid var(--border);"><div class="b-sm">Estimasi Poin</div><div class="t-md tabular" style="color:var(--gold)">+21 poin</div></div>
+            <div style="background:#fff;border-radius:12px;padding:10px;border:1px solid var(--border);"><div class="b-sm">CO₂e Dihindari</div><div class="t-md tabular">1,32 kg</div></div>
+          </div>
+          <div class="b-sm" style="color:var(--primary-deep)">📍 Rekomendasi terdekat: <strong>TPST Tanjung</strong> (menerima semua jenis)</div>
+          <div class="btn grad">▦ Lanjut buat tiket setoran</div>
+          <div class="grid-2" style="gap:8px;">
+            <div class="btn outlined sm" style="width:100%">🔊 Bacakan hasil</div>
+            <div class="btn outlined sm" style="width:100%">＋ Tambah jenis</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item active"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 05: ECOBOT CHAT (UI-10) ==================== -->
+<section class="shot" data-shot="05_ecobot_chat">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">EcoBot AI Chat (`AiChatScreen`) + Markdown Renderer &amp; Modern Composer</div>
+      <div class="shot-sub">BrandBotAvatar (tanpa emoji 🤖), markdown **bold** &amp; bullet ter-render rapi, typing indicator 3 titik, pill composer dengan Kamera/Galeri</div>
+    </div>
+    <span class="shot-tag">UI-10</span>
+  </div>
+
+  <div class="phones-row">
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar">
+        <div class="appbar-left">
+          <div class="icon-btn" style="width:36px;height:36px;">←</div>
+          <div class="brand-mark" style="border-radius:999px;width:36px;height:36px;">🌿</div>
+          <div>
+            <div class="t-md">EcoBot</div>
+            <div style="font-size:11.5px;color:var(--primary);display:flex;align-items:center;gap:5px;font-weight:600;">
+              <span style="width:7px;height:7px;border-radius:999px;background:#22C55E;display:inline-block;"></span>Asisten Pilah Sampah
+            </div>
+          </div>
+        </div>
+        <div class="icon-btn" title="Hapus percakapan">🗑</div>
+      </div>
+
+      <div class="content" style="gap:12px;">
+        <div class="bubble-bot">
+          Halo! Saya <strong>EcoBot</strong>, asisten pemilahan sampah ZeroSampah. Kamu bisa bertanya cara memilah, mengolah sisa makanan, atau mengirim foto kemasan.
+          <div class="b-sm" style="margin-top:6px;font-size:11px;">09.38</div>
+        </div>
+
+        <div class="bubble-user">
+          Kemasan sachet kopi instan masuk kategori apa ya? Laku dijual di bank sampah?
+          <div style="margin-top:4px;font-size:11px;opacity:0.8;text-align:right;">09.39</div>
+        </div>
+
+        <div class="bubble-bot">
+          Kemasan sachet kopi berlapis aluminium foil termasuk <strong>Residu / Sachet</strong> (<span class="mono" style="background:var(--tinted);padding:1px 5px;border-radius:5px;font-size:12px;">SDG 12.5</span>):
+          <ul style="margin:6px 0 6px 18px;display:flex;flex-direction:column;gap:4px;">
+            <li><strong>Nilai jual:</strong> umumnya Rp0 di bank sampah konvensional.</li>
+            <li><strong>Penanganan:</strong> bersihkan, keringkan, setor ke TPST yang menerima RDF atau buat ecobrick.</li>
+            <li><strong>Saran reduce:</strong> beralih ke kopi bubuk kemasan besar / isi ulang.</li>
+          </ul>
+          <div class="b-sm" style="font-size:11px;">09.39</div>
+        </div>
+
+        <div class="bubble-user" style="padding:8px;">
+          <div style="height:86px;border-radius:10px;background:linear-gradient(135deg,#0284C7,#0D9488);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;margin-bottom:6px;">📷 foto-botol-pet.jpg (142 KB)</div>
+          <div style="padding:0 6px;">Kalau botol bening ini perlu dilepas tutupnya?</div>
+        </div>
+
+        <div class="bubble-bot" style="width:fit-content;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+            <span class="b-sm">EcoBot sedang menganalisis…</span>
+          </div>
+        </div>
+
+        <!-- Quick prompt chips -->
+        <div class="chips" style="margin-top:auto;">
+          <span class="chip">♻ Cara olah minyak jelantah</span>
+          <span class="chip">🍽 Tips kompos kos</span>
+        </div>
+      </div>
+
+      <!-- Modern Pill Composer Bar -->
+      <div class="sticky-bar" style="padding:10px 12px 16px;">
+        <div style="display:flex;align-items:center;gap:8px;background:var(--canvas);border:1.25px solid var(--border);border-radius:999px;padding:6px 8px 6px 12px;">
+          <span style="color:var(--primary);font-size:18px;" title="Lampirkan foto (Kamera/Galeri)">📷</span>
+          <span style="color:var(--gold);font-size:16px;" title="Saran pertanyaan">✦</span>
+          <span style="flex:1;font-size:13.5px;color:var(--muted);">Tanya cara pilah sampah…</span>
+          <div style="width:36px;height:36px;border-radius:999px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">↑</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

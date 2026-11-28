@@ -8,16 +8,21 @@ import '../../core/accessibility/accessibility_settings_provider.dart';
 import '../../core/constants/waste_taxonomy.dart';
 import '../../core/services/tts_service.dart';
 import '../../core/supabase/scan_request_timing.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ui_kit.dart';
 import '../../core/utils/image_optimizer.dart';
-import '../../core/widgets/page_layout.dart';
 import '../ai_chat/ai_chat_screen.dart';
 import '../ai_chat/gemini_service.dart';
 import '../deposit/deposit_hub_screen.dart';
 import '../deposit/deposit_models.dart';
 import '../maps/drop_point_service.dart';
 import '../challenges/weekly_challenge_service.dart';
+import '../tour/widgets/help_action_button.dart';
 import 'scan_models.dart';
+import 'widgets/scan_result_item_card.dart';
+import 'widgets/scan_capture_panel.dart';
+import 'widgets/scan_item_editor.dart';
+import 'widgets/scan_result_overview.dart';
+import 'widgets/scan_totals_card.dart';
 
 class AiScanSortScreen extends ConsumerStatefulWidget {
   const AiScanSortScreen({super.key});
@@ -30,6 +35,7 @@ class _AiScanSortScreenState extends ConsumerState<AiScanSortScreen> {
   CapturedPhotoMeta? _photo;
   bool _busy = false;
   late final TtsService _voice;
+  final _feedback = GlobalKey<ScaffoldMessengerState>();
   @override
   void initState() {
     super.initState();
@@ -43,6 +49,8 @@ class _AiScanSortScreenState extends ConsumerState<AiScanSortScreen> {
   }
 
   Future<void> _scan(ImageSource source) async {
+    if (_busy) return;
+    _feedback.currentState?.removeCurrentSnackBar();
     const measure = ScanRequestTiming.enabled;
     final fromTap = measure ? (Stopwatch()..start()) : null;
     setState(() => _busy = true);
@@ -53,6 +61,7 @@ class _AiScanSortScreenState extends ConsumerState<AiScanSortScreen> {
       }
       final selected = await ImageOptimizer.pickImage(source);
       if (selected == null || !mounted) return;
+      setState(() => _photo = null);
       final fromPhoto = measure ? (Stopwatch()..start()) : null;
       final photo = await ImageOptimizer.preparePhoto(
         selected,
@@ -104,100 +113,72 @@ class _AiScanSortScreenState extends ConsumerState<AiScanSortScreen> {
 
   Future<void> _edit([int? index]) async {
     final old = index == null ? null : _result!.items[index];
-    var category = old?.category ?? WasteStreamCategory.plastikPet;
-    final weight = TextEditingController(
-      text: old?.estimatedWeightKg.toString() ?? '',
-    );
-    final form = GlobalKey<FormState>();
     final item = await showDialog<DetectedWasteItem>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialog) => AlertDialog(
-          title: Text(index == null ? 'Tambah jenis sampah' : 'Koreksi hasil'),
-          content: SingleChildScrollView(
-            child: Form(
-              key: form,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<WasteStreamCategory>(
-                    initialValue: category,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Kategori'),
-                    items: [
-                      for (final c in WasteStreamCategory.values)
-                        DropdownMenuItem(value: c, child: Text(c.label)),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) setDialog(() => category = value);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: weight,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Perkiraan berat (kg)',
-                      hintText: 'Contoh: 2,4',
-                    ),
-                    validator: (s) {
-                      final n = double.tryParse((s ?? '').replaceAll(',', '.'));
-                      return n == null || depositWeightHundredths(n) == null
-                          ? 'Isi 0,01 sampai 1.000 kg.'
-                          : null;
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (form.currentState!.validate()) {
-                  final kg = double.parse(weight.text.replaceAll(',', '.'));
-                  Navigator.pop(
-                    context,
-                    old != null && old.category == category
-                        ? old.copyWith(estimatedWeightKg: kg)
-                        : DetectedWasteItem(
-                            itemName: category.label,
-                            category: category,
-                            estimatedWeightKg: kg,
-                          ),
-                  );
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => ScanItemEditor(item: old),
     );
-    // The route owns the editing field until its closing animation completes.
-    Future.delayed(const Duration(milliseconds: 400), weight.dispose);
     if (item == null || !mounted) return;
+    _feedback.currentState?.removeCurrentSnackBar();
     final items = [...?_result?.items];
     if (index == null) {
       items.add(item);
     } else {
       items[index] = item;
     }
-    setState(
-      () => _result = SmartSortScanResult(
+    setState(() {
+      if (_result?.isFallback == true) _photo = null;
+      _result = SmartSortScanResult(
         items: items,
-        confidence: _result?.confidence ?? 0,
+        confidence: 0,
         summaryTip:
             'Kategori dan berat dapat dikoreksi. Berat akhir ditimbang operator.',
         isDemo: _result?.isDemo ?? false,
-      ),
+      );
+    });
+  }
+
+  void _removeItem(int index) {
+    final previous = _result!;
+    final removed = previous.items[index];
+    final next = previous.copyWith(
+      items: [...previous.items]..removeAt(index),
+      confidence: 0,
     );
+    setState(() => _result = next);
+    _feedback.currentState!
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${removed.itemName} dihapus.'),
+          action: SnackBarAction(
+            label: 'Urungkan',
+            onPressed: () {
+              if (mounted && identical(_result, next)) {
+                setState(() => _result = previous);
+              }
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<void> _readAloud(SmartSortScanResult result, bool speaking) async {
+    if (speaking) {
+      await _voice.stop();
+      return;
+    }
+    final ok = await _voice.speak(
+      result.items.map((item) => item.spokenDescription).join(' '),
+    );
+    if (!ok && mounted) {
+      _feedback.currentState?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Suara belum tersedia di perangkat ini. Panduan tetap dapat dibaca.',
+          ),
+        ),
+      );
+    }
   }
 
   void _deposit(String? destinationId) {
@@ -215,6 +196,23 @@ class _AiScanSortScreenState extends ConsumerState<AiScanSortScreen> {
     );
   }
 
+  Widget _manualAction() => ScanEntryAction(
+    icon: Icons.edit_note_rounded,
+    title: 'Pilih manual',
+    detail: 'Isi kategori dan perkiraan berat sendiri.',
+    onTap: () => _edit(),
+  );
+
+  void _showDemo() {
+    _feedback.currentState?.removeCurrentSnackBar();
+    final result = SmartSortScanResult.demo();
+    setState(() {
+      _photo = null;
+      _result = result;
+    });
+    unawaited(ref.read(scanHistoryProvider.notifier).recordResult(result));
+  }
+
   @override
   Widget build(BuildContext context) {
     final result = _result;
@@ -230,251 +228,180 @@ class _AiScanSortScreenState extends ConsumerState<AiScanSortScreen> {
       weights,
       allowLocalRates: allowLocalRates,
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pilah AI'),
-        actions: [
-          IconButton(
-            tooltip: 'Tanya EcoBot',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AiChatScreen()),
+    return ScaffoldMessenger(
+      key: _feedback,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            result != null && !result.isFallback ? 'Hasil pilah' : 'Pilah AI',
+          ),
+          actions: [
+            const HelpActionButton(iconOnly: true),
+            if (result != null && !_busy)
+              IconButton(
+                tooltip: 'Pindai ulang',
+                onPressed: () {
+                  _feedback.currentState?.removeCurrentSnackBar();
+                  setState(() {
+                    _result = null;
+                    _photo = null;
+                  });
+                },
+                icon: const Icon(Icons.restart_alt),
+              ),
+            IconButton(
+              tooltip: 'Tanya EcoBot',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AiChatScreen()),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline),
             ),
-            icon: const Icon(Icons.chat_bubble_outline),
-          ),
-        ],
-      ),
-      body: PageLayout(
-        children: [
-          const Text(
-            'Kenali, pilah, lalu setorkan',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.green900,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Foto membantu memperkirakan jenis sampah. Koreksi kategori dan berat sebelum membuat tiket.',
-          ),
-          const SizedBox(height: 16),
-          if (_photo != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.memory(
-                _photo!.bytes,
-                height: 180,
-                fit: BoxFit.cover,
-              ),
-            ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: _busy ? null : () => _scan(ImageSource.camera),
-                icon: const Icon(Icons.camera_alt),
-                label: const Text('Foto sampah'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _scan(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Galeri'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _edit(),
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Pilih manual'),
-              ),
-              if (EnvConfig.isDemoMode)
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          final sample = SmartSortScanResult.demo();
-                          setState(() => _result = sample);
-                          unawaited(
-                            ref
-                                .read(scanHistoryProvider.notifier)
-                                .recordResult(sample),
-                          );
-                        },
-                  child: const Text('Coba contoh demo'),
-                ),
-            ],
-          ),
-          if (_busy)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Column(
+          ],
+        ),
+        body: result == null || result.isFallback || _busy
+            ? PageLayout(
+                key: const ValueKey('scan-capture'),
+                maxWidth: 860,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 12),
-                  Text('Mengenali foto dan menyiapkan panduan pilah...'),
-                ],
-              ),
-            ),
-          if (result != null) ...[
-            const SizedBox(height: 16),
-            InfoCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    result.isDemo
-                        ? 'Contoh simulasi'
-                        : result.isFallback
-                        ? 'Belum ada hasil pemilahan'
-                        : 'Hasil pemilahan',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  Text(result.summaryTip),
-                  if (!result.isFallback && !result.isDemo)
-                    Text('Keyakinan AI: ${result.confidence}%'),
-                  if (result.needsManualReview && result.items.isNotEmpty)
-                    const Text(
-                      'Ada hasil yang perlu diperiksa. Koreksi sebelum menyetor.',
+                  if (result?.isFallback == true && !_busy)
+                    ScanResultOverview(
+                      result: result!,
+                      fromPhoto: _photo != null,
                     ),
-                ],
-              ),
-            ),
-            for (final (i, item) in result.items.indexed)
-              InfoCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
+                  if (result?.isFallback == true && !_busy) _manualAction(),
+                  ScanCapturePanel(
+                    busy: _busy,
+                    retry: result?.isFallback == true,
+                    photo: _photo?.bytes,
+                    onCamera: () => _scan(ImageSource.camera),
+                    onGallery: () => _scan(ImageSource.gallery),
+                  ),
+                  if ((result == null || result.isFallback) && !_busy)
+                    Column(
                       children: [
-                        Icon(item.category.icon, color: item.category.color),
-                        Text(
-                          item.itemName,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                        if (result == null) _manualAction(),
+                        if (EnvConfig.isDemoMode) ...[
+                          const Divider(),
+                          ScanEntryAction(
+                            icon: Icons.menu_book_outlined,
+                            title: 'Coba contoh demo',
+                            detail:
+                                'Lihat hasil pilah dari tiga contoh barang.',
+                            onTap: _showDemo,
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Koreksi ${item.itemName}',
-                          onPressed: () => _edit(i),
-                          icon: const Icon(Icons.edit),
-                        ),
-                        IconButton(
-                          tooltip: 'Hapus ${item.itemName}',
-                          onPressed: () => setState(
-                            () => _result = SmartSortScanResult(
-                              items: [...result.items]..removeAt(i),
-                              confidence: result.confidence,
-                              summaryTip: result.summaryTip,
-                              isDemo: result.isDemo,
-                            ),
-                          ),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
+                        ],
                       ],
                     ),
-                    if (item.itemName != item.category.label)
-                      Text(item.category.label),
-                    if (destination?.estimate({
-                          item.category: item.estimatedWeightKg,
-                        }, allowLocalRates: allowLocalRates)
-                        case final quote?) ...[
-                      Text(
-                        '${quote.weightKg.toStringAsFixed(2)} kg - ${formatRupiah(quote.rupiah)} - ${quote.points} poin (estimasi)',
+                ],
+              )
+            : _ScanResultLayout(
+                entries: [
+                  if (result.items.isNotEmpty)
+                    ScanResultOverview(
+                      result: result,
+                      fromPhoto: _photo != null,
+                    ),
+                  for (final (i, item) in result.items.indexed)
+                    ScanResultItemCard(
+                      item: item,
+                      quote: destination?.estimate({
+                        item.category: item.estimatedWeightKg,
+                      }, allowLocalRates: allowLocalRates),
+                      pricePerKg: destination?.pricePerKg[item.category],
+                      onEdit: () => _edit(i),
+                      onRemove: () => _removeItem(i),
+                    ),
+                  if (result.items.isEmpty)
+                    AppEmptyView(
+                      'Belum ada barang dalam daftar',
+                      'Tambahkan jenis sampah dan perkiraan beratnya untuk membuat setoran.',
+                      icon: Icons.recycling_outlined,
+                      action: OutlinedButton.icon(
+                        onPressed: () => _edit(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Tambah jenis sampah'),
                       ),
-                      Text(
-                        '${item.category.sdgTarget} · ${destination!.pricePerKg[item.category]! > 0 ? 'Laku dijual' : 'Tanpa nilai jual'} · ${formatRupiah(destination.pricePerKg[item.category]!)} / kg',
+                    ),
+                ],
+                summary: [
+                  if (result.items.isNotEmpty) ...[
+                    ScanTotalsCard(
+                      weightKg: result.totalEstimatedWeightKg,
+                      total: total,
+                      destination: destination,
+                      co2eKg: result.totalEstimatedCo2eKg,
+                      groupsItems: weights.length < result.items.length,
+                      rateMessage: catalog.isLoading
+                          ? 'Memuat tarif tujuan…'
+                          : destination == null &&
+                                (catalog.asData?.value.isNotEmpty ?? false)
+                          ? 'Belum ada satu tujuan yang menerima semua kategori ini. Sesuaikan isi setoran.'
+                          : 'Tarif tujuan belum tersedia.',
+                      onDeposit:
+                          result.items.any((i) => i.estimatedWeightKg <= 0)
+                          ? null
+                          : () => _deposit(destination?.id),
+                      speaking: speaking,
+                      onSpeak: () => _readAloud(result, speaking),
+                      onAdd: () => _edit(),
+                    ),
+                    AppSurfaceCard(
+                      padding: EdgeInsets.zero,
+                      child: ExpansionTile(
+                        title: const Text('Cara menghitung dampak'),
+                        childrenPadding: AppSpacing.cardPadding,
+                        children: const [Text(kEmissionMethodologyNote)],
                       ),
-                    ] else
-                      Text(
-                        '${item.estimatedWeightKg.toStringAsFixed(2)} kg · ${item.category.sdgTarget}',
-                      ),
-                    Text(item.sortingInstruction),
-                  ],
-                ),
-              ),
-            if (result.items.isNotEmpty) ...[
-              InfoCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (total != null) ...[
-                      Text(
-                        'Estimasi total ${formatRupiah(total.rupiah)} - ${total.points} poin',
-                      ),
-                      Text(
-                        '${destination!.isDemo ? 'Tarif simulasi' : 'Tarif'} · ${destination.name}',
-                      ),
-                      if (weights.length < result.items.length)
-                        const Text(
-                          'Total dibulatkan per kategori, sesuai formulir setoran.',
-                        ),
-                    ] else if (catalog.isLoading)
-                      const Text('Memuat tarif tujuan…')
-                    else if (destination == null &&
-                        catalog.hasValue &&
-                        catalog.requireValue.isNotEmpty)
-                      const Text(
-                        'Belum ada satu tujuan yang menerima semua kategori ini. Sesuaikan isi setoran.',
-                      )
-                    else
-                      const Text('Tarif tujuan belum tersedia.'),
-                    Text(
-                      '${(total?.co2eKg ?? result.totalEstimatedCo2eKg).toStringAsFixed(2)} kg CO2e berpotensi dihindari.',
                     ),
                   ],
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  if (speaking) {
-                    await _voice.stop();
-                    return;
-                  }
-                  final ok = await _voice.speak(
-                    result.items
-                        .map((item) => item.spokenDescription)
-                        .join(' '),
-                  );
-                  if (!ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Suara belum tersedia di perangkat ini. Panduan tetap dapat dibaca.',
-                        ),
-                      ),
-                    );
-                  }
-                },
-                icon: Icon(
-                  speaking ? Icons.stop_circle_outlined : Icons.volume_up,
-                ),
-                label: Text(
-                  speaking ? 'Hentikan suara' : 'Bacakan hasil pilah',
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: result.items.any((i) => i.estimatedWeightKg <= 0)
-                    ? null
-                    : () => _deposit(destination?.id),
-                icon: const Icon(Icons.qr_code_2),
-                label: const Text('Lanjut buat tiket setoran'),
-              ),
-              ExpansionTile(
-                title: const Text('Cara menghitung dampak'),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(kEmissionMethodologyNote),
-                  ),
                 ],
               ),
-            ],
-          ],
-        ],
       ),
+    );
+  }
+}
+
+class _ScanResultLayout extends StatelessWidget {
+  const _ScanResultLayout({required this.entries, required this.summary});
+
+  final List<Widget> entries, summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final wide =
+            bounds.maxWidth >= 960 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 24 &&
+            summary.isNotEmpty;
+        if (!wide) {
+          return PageLayout(maxWidth: 720, children: [...entries, ...summary]);
+        }
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: PageLayout(children: entries)),
+                Expanded(
+                  flex: 2,
+                  child: PageLayout(
+                    padding: const EdgeInsets.fromLTRB(
+                      0,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.xl,
+                    ),
+                    children: summary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

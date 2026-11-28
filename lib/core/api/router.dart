@@ -1,3 +1,4 @@
+import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/login_screen.dart';
@@ -23,6 +24,10 @@ GoRouter createAppRouter({
           path: '/login',
           builder: (context, state) => const LoginScreen(),
         ),
-        GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+        GoRoute(
+          path: '/home',
+          builder: (context, state) =>
+              const ClerkErrorListener(child: HomeScreen()),
+        ),
       ],
 );

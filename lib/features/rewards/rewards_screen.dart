@@ -1,221 +1,408 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import '../../core/services/points_ledger_service.dart';
+
 import '../../core/config/env_config.dart';
-import '../../core/widgets/page_layout.dart';
+import '../../core/services/points_ledger_service.dart';
+import '../../core/widgets/ui_kit.dart';
 import 'rewards_service.dart';
+import 'widgets/reward_catalog_card.dart';
+import 'widgets/reward_wallet_header.dart';
+import 'widgets/reward_wallet_sheet.dart';
 
 class RewardsScreen extends ConsumerStatefulWidget {
-  const RewardsScreen({super.key});
+  const RewardsScreen({super.key, this.embedded = false});
+  final bool embedded;
+
   @override
   ConsumerState<RewardsScreen> createState() => _RewardsScreenState();
 }
 
-class _RewardsScreenState extends ConsumerState<RewardsScreen> {
+class _RewardsScreenState extends ConsumerState<RewardsScreen>
+    with AutomaticKeepAliveClientMixin {
   RewardCategory? _category;
-  bool _busy = false;
+  String? _busy;
   final _retryKeys = <String, String>{};
+
+  @override
+  bool get wantKeepAlive => true;
+
+  Future<void> _refresh() async {
+    final ledgerRefresh = ref.read(pointsLedgerProvider.notifier).refresh();
+    final catalogRefresh = ref.refresh(rewardsCatalogProvider.future);
+    try {
+      await catalogRefresh;
+    } catch (_) {
+      // The catalog's error state contains the retry control.
+    }
+    await ledgerRefresh;
+  }
+
   Future<void> _redeem(Reward reward) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Tukar ${reward.title}?'),
-        content: Text(
-          '${reward.pointsCost} poin akan dipotong. Mitra simulasi MVP: voucher belum dapat digunakan di mitra nyata.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Tukar poin'),
-          ),
-        ],
-      ),
+    if (_busy != null) return;
+    final balance = ref.read(pointsLedgerProvider).balance;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Tukar ${reward.title}?',
+      message:
+          'Biaya penukaran ${formatPoints(reward.pointsCost)}. '
+          'Sisa saldo ${formatPoints(balance - reward.pointsCost)}. '
+          'Voucher simulasi hanya berlaku di aplikasi.',
+      icon: Icons.confirmation_number_outlined,
+      confirm: 'Tukar poin',
     );
-    if (confirm != true || !mounted) return;
-    setState(() => _busy = true);
+    if (!mounted || !confirmed || _busy != null) return;
+    setState(() => _busy = reward.id);
     try {
       final key = _retryKeys.putIfAbsent(reward.id, () => const Uuid().v4());
       final voucher = await ref
           .read(pointsLedgerProvider.notifier)
           .redeem(reward.id, idempotencyKey: key);
       _retryKeys.remove(reward.id);
-      if (mounted) {
-        await showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Penukaran berhasil'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(voucher.title),
-                  Text('-${voucher.pointsCost} poin'),
-                  SelectableText(voucher.code),
-                  const Text('Kode simulasi MVP; belum dapat dicairkan.'),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: voucher.code)),
-                child: const Text('Salin kode'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Selesai'),
-              ),
-            ],
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xl,
           ),
-        );
-      }
+          title: const Text('Penukaran berhasil'),
+          contentPadding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.sm,
+          ),
+          content: SizedBox(
+            width: 360,
+            child: RewardVoucherTicket(voucher: voucher),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Selesai'),
+            ),
+          ],
+        ),
+      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Penukaran belum berhasil. Periksa saldo dan koneksi. Percobaan ulang memakai kunci yang sama.',
+              'Penukaran belum berhasil. Periksa saldo dan koneksi.',
             ),
           ),
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = null);
     }
+  }
+
+  void _openWallet(RewardWalletPage page) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (_) => RewardWalletSheet(page: page),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final ledger = ref.watch(pointsLedgerProvider);
     final catalogState = ref.watch(rewardsCatalogProvider);
-    final catalog = (catalogState.asData?.value ?? rewardCatalog).where(
-      (r) => _category == null || r.category == _category,
+    final catalog = catalogState.asData?.value;
+    final balance = EnvConfig.isDemoMode
+        ? ledger.balance
+        : ledger.serverBalance;
+    final affordableCount = balance == null
+        ? null
+        : catalog?.where((r) => r.pointsCost <= balance).length;
+    final filtered =
+        [
+          for (final reward in catalog ?? const <Reward>[])
+            if (_category == null || reward.category == _category) reward,
+        ]..sort((a, b) {
+          final cost = a.pointsCost.compareTo(b.pointsCost);
+          if (cost != 0) return cost;
+          final category = a.category.index.compareTo(b.category.index);
+          return category != 0 ? category : a.title.compareTo(b.title);
+        });
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final body = SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1280),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final sidebar =
+                  bounds.maxWidth / scale >= 980 &&
+                  bounds.maxHeight / scale >= 480;
+              final margin = bounds.maxWidth / scale >= 650
+                  ? AppSpacing.xl
+                  : AppSpacing.md;
+              final wallet = RewardWalletHeader(
+                balance: balance,
+                affordableCount: affordableCount,
+                voucherCount: balance == null ? null : ledger.vouchers.length,
+                tall: sidebar,
+                onVouchers: () => _openWallet(RewardWalletPage.vouchers),
+                onHistory: () => _openWallet(RewardWalletPage.history),
+              );
+              final sidebarWidth = (bounds.maxWidth * .25).clamp(260.0, 324.0);
+              final catalogWidth =
+                  bounds.maxWidth -
+                  2 * margin -
+                  (sidebar ? sidebarWidth + AppSpacing.xl : 0);
+              final columns = catalogWidth / scale >= 670 ? 2 : 1;
+              final list = RefreshIndicator(
+                onRefresh: _refresh,
+                child: CustomScrollView(
+                  key: const PageStorageKey('hadiah-katalog'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        sidebar ? 0 : margin,
+                        AppSpacing.md,
+                        margin,
+                        AppSpacing.xl,
+                      ),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          if (!sidebar)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.xl,
+                                ),
+                                child: wallet,
+                              ),
+                            ),
+                          if (ledger.error != null)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.md,
+                                ),
+                                child: AppErrorView(
+                                  'Saldo belum bisa diperbarui.',
+                                  onRetry: () => ref
+                                      .read(pointsLedgerProvider.notifier)
+                                      .refresh(),
+                                ),
+                              ),
+                            ),
+                          SliverToBoxAdapter(
+                            child: _CatalogHeading(
+                              count: catalog == null ? null : filtered.length,
+                              category: _category,
+                              onSelect: (value) =>
+                                  setState(() => _category = value),
+                            ),
+                          ),
+                          if (catalogState.hasError)
+                            SliverToBoxAdapter(
+                              child: AppErrorView(
+                                'Katalog hadiah belum termuat.',
+                                onRetry: () =>
+                                    ref.invalidate(rewardsCatalogProvider),
+                              ),
+                            )
+                          else if (catalog == null)
+                            const SliverToBoxAdapter(child: SkeletonCardList())
+                          else if (filtered.isEmpty)
+                            SliverToBoxAdapter(
+                              child: AppEmptyView(
+                                'Belum ada hadiah',
+                                _category == null
+                                    ? 'Hadiah akan muncul saat katalog tersedia.'
+                                    : 'Pilih kategori lain untuk melihat hadiah yang tersedia.',
+                                icon: Icons.redeem_outlined,
+                              ),
+                            )
+                          else
+                            SliverList.separated(
+                              itemCount: (filtered.length / columns).ceil(),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: AppSpacing.sm),
+                              itemBuilder: (context, index) {
+                                Widget card(Reward reward) => RewardCatalogCard(
+                                  key: ValueKey(reward.id),
+                                  reward: reward,
+                                  balance: balance,
+                                  busy: _busy == reward.id,
+                                  alignActions: columns > 1,
+                                  onRedeem:
+                                      _busy == null &&
+                                          ledger.error == null &&
+                                          balance != null &&
+                                          balance >= reward.pointsCost
+                                      ? () => _redeem(reward)
+                                      : null,
+                                );
+                                if (columns == 1) return card(filtered[index]);
+                                final start = index * columns;
+                                return IntrinsicHeight(
+                                  child: Row(
+                                    spacing: AppSpacing.sm,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(child: card(filtered[start])),
+                                      Expanded(
+                                        child: start + 1 < filtered.length
+                                            ? card(filtered[start + 1])
+                                            : const SizedBox.shrink(),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+              if (!sidebar) return list;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      margin,
+                      AppSpacing.md,
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                    ),
+                    child: SizedBox(
+                      width: sidebarWidth,
+                      child: SingleChildScrollView(
+                        primary: false,
+                        child: wallet,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: list),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
-    final catalogReady = EnvConfig.isDemoMode || catalogState.hasValue;
+    if (widget.embedded) return body;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hadiah & poin'),
         actions: [
           IconButton(
             tooltip: 'Perbarui saldo poin',
-            onPressed: () => ref.read(pointsLedgerProvider.notifier).refresh(),
             icon: const Icon(Icons.refresh),
+            onPressed: _refresh,
           ),
         ],
       ),
-      body: PageLayout(
+      body: body,
+    );
+  }
+}
+
+class _CatalogHeading extends StatelessWidget {
+  const _CatalogHeading({
+    required this.count,
+    required this.category,
+    required this.onSelect,
+  });
+
+  final int? count;
+  final RewardCategory? category;
+  final ValueChanged<RewardCategory?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    final text = Theme.of(context).textTheme;
+    final chips = [
+      for (final value in [null, ...RewardCategory.values])
+        ChoiceChip(
+          label: Text(value?.label ?? 'Semua'),
+          selected: category == value,
+          onSelected: (_) => onSelect(value),
+          showCheckmark: false,
+          selectedColor: colors.onSuccessContainer,
+          backgroundColor: colors.surfaceCard,
+          labelStyle: text.labelMedium!.copyWith(
+            color: category == value ? Colors.white : colors.textPrimary,
+            fontWeight: category == value ? FontWeight.w700 : FontWeight.w500,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.circular(AppRadius.xs),
+          ),
+          side: BorderSide(
+            color: category == value
+                ? colors.onSuccessContainer
+                : colors.borderSubtle,
+          ),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InfoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${ledger.balance} poin aktif',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Katalog hadiah',
+                  style: text.headlineMedium!.copyWith(
+                    fontFamily: 'DM Serif Text',
+                    fontSize: 30,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -.5,
+                    height: 1.15,
                   ),
                 ),
-                const Text(
-                  'Mitra simulasi MVP - tidak ada afiliasi atau penukaran saldo nyata.',
-                ),
-                if (ledger.error != null) Text(ledger.error!),
-              ],
-            ),
-          ),
-          if (!catalogReady)
-            const Text(
-              'Katalog live belum termuat. Contoh hadiah ditampilkan; penukaran menunggu koneksi.',
-            ),
-          Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Semua'),
-                selected: _category == null,
-                onSelected: (_) => setState(() => _category = null),
               ),
-              for (final c in RewardCategory.values)
-                ChoiceChip(
-                  label: Text(c.label),
-                  selected: _category == c,
-                  onSelected: (_) => setState(() => _category = c),
+              if (count != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '$count pilihan',
+                    style: text.labelMedium!.copyWith(color: colors.textMuted),
+                  ),
                 ),
             ],
           ),
-          for (final reward in catalog)
-            InfoCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '${reward.emoji} ${reward.title}',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text('Contoh hadiah: ${reward.description}'),
-                  Text('${reward.pointsCost} poin - Mitra simulasi MVP'),
-                  FilledButton(
-                    onPressed:
-                        _busy ||
-                            !catalogReady ||
-                            ledger.balance < reward.pointsCost
-                        ? null
-                        : () => _redeem(reward),
-                    child: Text(
-                      ledger.balance < reward.pointsCost
-                          ? 'Poin belum cukup'
-                          : 'Tukar ${reward.pointsCost} poin',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 20),
-          const Text(
-            'Voucher saya',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Voucher simulasi hanya berlaku di aplikasi.',
+            style: text.bodySmall,
           ),
-          if (ledger.vouchers.isEmpty) const Text('Belum ada penukaran.'),
-          for (final v in ledger.vouchers)
-            InfoCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(v.title),
-                  SelectableText(v.code),
-                  Text('-${v.pointsCost} poin - simulasi'),
-                ],
-              ),
-            ),
-          const SizedBox(height: 20),
-          const Text(
-            'Riwayat mutasi poin',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          if (ledger.entries.isEmpty) const Text('Belum ada mutasi poin.'),
-          for (final e in [
-            ...ledger.entries,
-          ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)))
-            ListTile(
-              leading: Icon(
-                e.delta >= 0
-                    ? Icons.add_circle_outline
-                    : Icons.remove_circle_outline,
-              ),
-              title: Text(e.description),
-              subtitle: Text(
-                '${e.delta >= 0 ? '+' : ''}${e.delta} poin - ${e.createdAt.toLocal().toString().substring(0, 16)}',
-              ),
+          const SizedBox(height: AppSpacing.xs),
+          if (MediaQuery.textScalerOf(context).scale(16) > 21)
+            Wrap(spacing: AppSpacing.xs, children: chips)
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              primary: false,
+              child: Row(spacing: AppSpacing.xs, children: chips),
             ),
         ],
       ),

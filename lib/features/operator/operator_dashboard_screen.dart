@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/user_role_provider.dart';
 import '../../core/config/env_config.dart';
 import '../../core/constants/waste_taxonomy.dart';
-import '../../core/widgets/page_layout.dart';
+import '../../core/widgets/ui_kit.dart';
 import '../deposit/deposit_models.dart';
 import '../deposit/deposit_service.dart';
 import '../maps/drop_point_models.dart';
 import '../maps/drop_point_service.dart';
+import '../tour/widgets/help_action_button.dart';
 
 class OperatorDashboardScreen extends ConsumerStatefulWidget {
   const OperatorDashboardScreen({super.key});
@@ -19,6 +20,14 @@ class OperatorDashboardScreen extends ConsumerStatefulWidget {
 class _OperatorDashboardScreenState
     extends ConsumerState<OperatorDashboardScreen> {
   String? _target;
+  bool _saving = false;
+  Future<void> _refresh() async {
+    await Future.wait([
+      ref.refresh(dropPointsProvider.future),
+      ref.read(depositsProvider.notifier).refresh(),
+    ]);
+  }
+
   Future<void> _edit(DropPoint point, WasteStreamCategory category) async {
     final controller = TextEditingController(
       text: '${point.pricePerKg[category]}',
@@ -27,20 +36,36 @@ class _OperatorDashboardScreenState
     final price = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text('Harga ${category.label}'),
         content: SingleChildScrollView(
           child: Form(
             key: form,
-            child: TextFormField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Rupiah per kg'),
-              validator: (s) {
-                final n = int.tryParse(s ?? '');
-                return n == null || n < 0 || n > 10000000
-                    ? 'Isi harga 0 sampai 10.000.000.'
-                    : null;
-              },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                TextFormField(
+                  controller: controller,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Harga per kg',
+                    prefixText: 'Rp ',
+                  ),
+                  validator: (s) {
+                    final n = int.tryParse(s ?? '');
+                    return n == null || n < 0 || n > 10000000
+                        ? 'Isi harga 0 sampai 10.000.000.'
+                        : null;
+                  },
+                ),
+                ValueListenableBuilder(
+                  valueListenable: controller,
+                  builder: (_, v, _) =>
+                      Text('${formatRupiah(int.tryParse(v.text) ?? 0)}/kg'),
+                ),
+              ],
             ),
           ),
         ),
@@ -61,11 +86,21 @@ class _OperatorDashboardScreenState
       ),
     );
     Future.delayed(const Duration(milliseconds: 400), controller.dispose);
-    if (price == null || !mounted) return;
+    if (price == null || !mounted || _saving) return;
+    setState(() => _saving = true);
     try {
       await ref
           .read(dropPointsProvider.notifier)
           .updatePrice(point.id, category, price);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Harga ${category.label} diperbarui ke ${formatRupiah(price)}/kg',
+            ),
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -76,6 +111,8 @@ class _OperatorDashboardScreenState
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -86,11 +123,27 @@ class _OperatorDashboardScreenState
     final deposits = ref.watch(depositsProvider);
     final now = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: const Text('Rekap & harga')),
+      appBar: AppBar(
+        title: const Text('Rekap & harga'),
+        actions: [
+          const HelpActionButton(),
+          IconButton(
+            tooltip: 'Perbarui rekap',
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: points.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) =>
-            const Center(child: Text('Daftar drop-point belum tersedia.')),
+        loading: () => const PageLayout(children: [SkeletonCardList()]),
+        error: (_, _) => PageLayout(
+          children: [
+            AppErrorView(
+              'Daftar drop-point belum tersedia.',
+              onRetry: _refresh,
+            ),
+          ],
+        ),
         data: (list) {
           final options = list
               .where(
@@ -101,8 +154,10 @@ class _OperatorDashboardScreenState
           if (options.isEmpty) {
             return const PageLayout(
               children: [
-                Text(
-                  'Akun ini belum ditugaskan ke drop-point. Minta pengelola menetapkan operator di backend.',
+                AppEmptyView(
+                  'Belum ada penugasan',
+                  'Hubungi admin bank sampah untuk menghubungkan akun operator dengan drop-point.',
+                  icon: Icons.storefront_outlined,
                 ),
               ],
             );
@@ -130,7 +185,10 @@ class _OperatorDashboardScreenState
               );
             }
           }
+          final weight = today.fold<double>(0, (n, t) => n + t.totalWeightKg);
+          final rupiah = today.fold<int>(0, (n, t) => n + t.totalRp);
           return PageLayout(
+            onRefresh: _refresh,
             children: [
               if (EnvConfig.isDemoMode)
                 DropdownButtonFormField<String>(
@@ -154,74 +212,92 @@ class _OperatorDashboardScreenState
                 )
               else
                 Text(point.name),
-              InfoCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Operasional hari ini',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      '${today.map((t) => t.userId).toSet().length} warga - ${today.length} setoran',
-                    ),
-                    Text(
-                      '${today.fold<double>(0, (n, t) => n + t.totalWeightKg).toStringAsFixed(2)} kg terkumpul',
-                    ),
-                    Text(
-                      '${formatRupiah(today.fold<int>(0, (n, t) => n + t.totalRp))} disalurkan',
-                    ),
-                    for (final e in categories.entries) ...[
-                      Text('${e.key.label}: ${e.value.toStringAsFixed(2)} kg'),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: LinearProgressIndicator(
-                          value:
-                              categories.values.fold<double>(
-                                    0,
-                                    (n, w) => n + w,
-                                  ) ==
-                                  0
-                              ? 0
-                              : e.value /
-                                    categories.values.fold<double>(
-                                      0,
-                                      (n, w) => n + w,
-                                    ),
-                          semanticsLabel:
-                              'Bagian ${e.key.label} dari berat hari ini',
+              SectionHeader(
+                'Operasional hari ini',
+                subtitle: formatTanggal(now, shortMonth: false),
+              ),
+              ResponsiveMetricGrid(
+                columns: 3,
+                minTileWidth: 85,
+                children: [
+                  StatTile(
+                    'Setoran',
+                    '${today.length}',
+                    Icons.receipt_long_outlined,
+                  ),
+                  StatTile(
+                    'Berat',
+                    formatKg(weight, decimals: 1),
+                    Icons.scale_outlined,
+                  ),
+                  StatTile(
+                    'Disalurkan',
+                    formatRupiah(rupiah),
+                    Icons.payments_outlined,
+                    tone: StatusTone.success,
+                  ),
+                ],
+              ),
+              if (categories.isEmpty)
+                const AppEmptyView(
+                  'Belum ada setoran hari ini',
+                  'Setoran terverifikasi akan masuk ke rekap lokasi ini.',
+                  icon: Icons.scale_outlined,
+                )
+              else
+                AppSurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 10,
+                    children: [
+                      const SectionHeader('Komposisi hari ini'),
+                      for (final e in categories.entries) ...[
+                        LabelValueRow(
+                          label: Text(e.key.label),
+                          value: Text(
+                            '${formatKg(e.value)} • ${weight <= 0 ? 0 : (100 * e.value / weight).round()}%',
+                          ),
                         ),
+                        LinearProgressIndicator(
+                          value: weight <= 0
+                              ? 0
+                              : (e.value / weight).clamp(0, 1),
+                          color: e.key.color,
+                          semanticsLabel: e.key.label,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              const SectionHeader(
+                'Harga beli sampah',
+                subtitle: 'Tarif baru berlaku untuk penimbangan berikutnya.',
+              ),
+              AppSurfaceCard(
+                child: Column(
+                  children: [
+                    for (final (i, c) in point.acceptedCategories.indexed) ...[
+                      if (i != 0) const Divider(),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: WasteCategoryBadge(
+                              c,
+                              subtitle:
+                                  '${formatRupiah(point.pricePerKg[c] ?? 0)}/kg • ${point.pointsPerKg[c] ?? 0} poin/kg',
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Ubah harga ${c.label}',
+                            onPressed: _saving ? null : () => _edit(point, c),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                        ],
                       ),
                     ],
-                    if (today.isEmpty)
-                      const Text('Belum ada setoran terverifikasi hari ini.'),
                   ],
                 ),
               ),
-              const Text(
-                'Harga beli sampah (Rp/kg)',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const Text(
-                'Perubahan berlaku pada verifikasi berikutnya. Riwayat tetap memakai harga saat transaksi.',
-              ),
-              for (final category in point.acceptedCategories)
-                Card(
-                  child: ListTile(
-                    title: Text(category.label),
-                    subtitle: Text(
-                      '${formatRupiah(point.pricePerKg[category] ?? 0)} / kg',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Ubah harga ${category.label}',
-                      onPressed: () => _edit(point, category),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                  ),
-                ),
             ],
           );
         },

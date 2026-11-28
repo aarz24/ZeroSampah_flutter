@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
 
 const kWarmPackagingSourceUrl =
     'https://www.epa.gov/system/files/documents/2023-12/'
@@ -47,6 +47,7 @@ enum WasteStreamCategory {
         'Pisahkan sisa nasi, sayur, dan makanan dari plastik. Simpan dalam '
         'wadah tertutup; tanyakan bahan yang diterima pengolah maggot/kompos.',
     color: AppColors.green700,
+    tintColor: AppColors.green100,
     icon: Icons.restaurant_outlined,
     emissionSourceUrl: kWarmOrganicsSourceUrl,
     emissionBasis:
@@ -63,7 +64,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Pisahkan daun dan ranting dari plastik, batu, serta tanah. '
         'Potong ranting kecil sesuai ketentuan pengompos.',
-    color: AppColors.emerald700,
+    color: Color(0xFF3F6212),
+    tintColor: Color(0xFFECFCCB),
     icon: Icons.yard_outlined,
     emissionSourceUrl: kWarmOrganicsSourceUrl,
     emissionBasis:
@@ -81,7 +83,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Kosongkan botol, bersihkan seperlunya, lalu keringkan. '
         'Pisahkan tutup dan label sesuai ketentuan bank sampah.',
-    color: AppColors.teal500,
+    color: Color(0xFF0284C7),
+    tintColor: Color(0xFFE0F2FE),
     icon: Icons.local_drink_outlined,
     emissionSourceUrl: kWarmPackagingSourceUrl,
     emissionBasis:
@@ -98,7 +101,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Pisahkan plastik berkode 2 (HDPE) dan 5 (PP). '
         'Bersihkan serta keringkan; kemasan bekas bahan berbahaya masuk B3.',
-    color: AppColors.emerald600,
+    color: AppColors.teal700,
+    tintColor: Color(0xFFCCFBF1),
     icon: Icons.recycling_outlined,
     emissionSourceUrl: kWarmPackagingSourceUrl,
     emissionBasis:
@@ -115,7 +119,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Jaga kertas dan kardus tetap kering. Lipat kardus, pisahkan '
         'dari kertas berminyak, tisu bekas, dan lapisan plastik.',
-    color: AppColors.green800,
+    color: Color(0xFFB45309),
+    tintColor: AppColors.amber100,
     icon: Icons.description_outlined,
     emissionSourceUrl: kWarmPackagingSourceUrl,
     emissionBasis:
@@ -132,7 +137,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Kosongkan dan bersihkan kaleng. Pisahkan aluminium dan besi '
         'jika diminta; jangan melubangi kaleng aerosol bertekanan.',
-    color: AppColors.green900,
+    color: Color(0xFF475569),
+    tintColor: Color(0xFFF1F5F9),
     icon: Icons.inventory_2_outlined,
     emissionSourceUrl: kWarmPackagingSourceUrl,
     emissionBasis:
@@ -150,6 +156,7 @@ enum WasteStreamCategory {
         'Kosongkan botol dan pisahkan tutupnya. Bungkus pecahan dengan '
         'aman serta beri tanda; tanyakan dahulu apakah pecahan diterima.',
     color: AppColors.emerald700,
+    tintColor: Color(0xFFD1FAE5),
     icon: Icons.wine_bar_outlined,
     emissionSourceUrl: kWarmPackagingSourceUrl,
     emissionBasis:
@@ -166,7 +173,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Dinginkan, saring sisa makanan, lalu simpan dalam botol tertutup '
         'dan berlabel. Jangan campur air, oli, atau buang ke saluran.',
-    color: AppColors.green700,
+    color: Color(0xFFA16207),
+    tintColor: Color(0xFFFEF9C3),
     icon: Icons.oil_barrel_outlined,
     emissionSourceUrl: null,
     emissionBasis:
@@ -183,7 +191,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Simpan baterai, lampu, dan elektronik terpisah dalam wadah aman. '
         'Jangan dibongkar atau dibakar; serahkan ke pengumpul khusus B3.',
-    color: AppColors.green900,
+    color: Color(0xFFB91C1C),
+    tintColor: Color(0xFFFEE2E2),
     icon: Icons.battery_alert_outlined,
     emissionSourceUrl: null,
     emissionBasis:
@@ -200,7 +209,8 @@ enum WasteStreamCategory {
     handlingInstruction:
         'Pisahkan sachet multilapis dan styrofoam. Kurangi pemakaian '
         'melalui isi ulang; jangan dibakar. Ikuti jalur residu setempat.',
-    color: AppColors.green800,
+    color: Color(0xFF52525B),
+    tintColor: Color(0xFFF4F4F5),
     icon: Icons.delete_outline,
     emissionSourceUrl: null,
     emissionBasis:
@@ -217,6 +227,7 @@ enum WasteStreamCategory {
     required this.co2eSavedPerKg,
     required this.handlingInstruction,
     required this.color,
+    required this.tintColor,
     required this.icon,
     required this.emissionSourceUrl,
     required this.emissionBasis,
@@ -230,6 +241,7 @@ enum WasteStreamCategory {
   final double co2eSavedPerKg;
   final String handlingInstruction;
   final Color color;
+  final Color tintColor;
   final IconData icon;
   final String? emissionSourceUrl;
   final String emissionBasis;

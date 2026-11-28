@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>ZeroSampah v2 UI/UX Mockups — Part 2 (UI-11 s.d. UI-19)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ==================== 06: DEPOSIT HUB & BOARDING-PASS TICKET (UI-11) ==================== -->
+<section class="shot" data-shot="06_deposit_hub_and_boarding_pass">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Setor QR (`DepositHubScreen`) &amp; Tiket Boarding-Pass (`DepositTicketScreen`)</div>
+      <div class="shot-sub">Kiri: Hero saldo + form 3 langkah + riwayat · Kanan: Kartu boarding-pass berperforasi, bingkai QR `#FFFFFF`, countdown terisolasi, &amp; kotak demo terpisah</div>
+    </div>
+    <span class="shot-tag">UI-11</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: DepositHubScreen -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-title">Setor QR</div><div class="icon-btn" title="Perbarui riwayat">↻</div></div>
+      <div class="content">
+        <!-- Hero Balance Card -->
+        <div class="hero">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12.5px;opacity:0.88;">Tabungan bank sampah</span>
+            <span class="badge glass">✦ Mode simulasi</span>
+          </div>
+          <div class="display" style="color:#fff;">Rp13.500</div>
+          <div class="chips" style="gap:6px;">
+            <span class="badge glass">♻ 4,50 kg terverifikasi</span>
+            <span class="badge glass">✓ 3 selesai • ⏱ 1 menunggu</span>
+          </div>
+        </div>
+
+        <!-- Step-by-step Ticket Creator Card -->
+        <div class="card">
+          <div class="t-lg">Buat tiket setoran baru</div>
+
+          <!-- Step 1 -->
+          <div>
+            <div class="l-md" style="color:var(--primary);margin-bottom:6px;">1. Pilih Lokasi Drop-Point</div>
+            <div class="field focused"><span>Drop-Point Eco Kampus Tel-U Purwokerto</span><span>▾</span></div>
+            <div style="margin-top:8px;background:var(--tinted);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--primary-deep);">
+              📍 D.I. Panjaitan, Purwokerto • ⏰ 08.00 – 16.00
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div>
+            <div class="l-md" style="color:var(--primary);margin-bottom:6px;">2. Pilih Jenis Sampah</div>
+            <div class="chips">
+              <span class="chip active" style="border-color:#0284C7;background:#E0F2FE;color:#0369A1;">🧴 Botol PET ✓</span>
+              <span class="chip">♻ HDPE / PP</span>
+              <span class="chip">📦 Kertas</span>
+              <span class="chip">🥫 Logam</span>
+              <span class="chip">🛢 Jelantah</span>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div>
+            <div class="l-md" style="color:var(--primary);margin-bottom:6px;">3. Perkiraan Berat</div>
+            <div class="card compact" style="background:var(--canvas);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="cat-row"><div class="cat-ico" style="width:32px;height:32px;background:#E0F2FE;color:#0284C7;">🧴</div><span class="t-sm">Botol Plastik PET</span></div>
+                <span style="color:var(--danger);font-size:13px;font-weight:700;">✕</span>
+              </div>
+              <div>
+                <span class="field-lbl">Botol Plastik PET (kg)</span>
+                <div class="field focused"><span class="tabular">2.40</span><span class="b-sm" style="font-weight:700;">kg</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Summary box -->
+          <div class="card compact tinted" style="gap:6px;">
+            <div class="lv-row"><span class="lv-k">Estimasi Rp7.200</span><span class="badge gold">+48 poin</span></div>
+            <div class="b-sm">Total 2,40 kg • Cegah ±2,80 kg CO₂e</div>
+            <div class="b-sm" style="font-size:11.5px;">ⓘ Berat dan nilai akhir ditentukan setelah penimbangan operator.</div>
+          </div>
+
+          <div class="btn grad">▦ Buat QR setoran</div>
+        </div>
+
+        <!-- Deposit History -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="t-lg">Riwayat setoran</div>
+          <div class="card compact">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="t-sm">Eco Kampus Tel-U Purwokerto</div>
+              <span class="badge warning">⏱ Menunggu</span>
+            </div>
+            <div class="b-sm tabular">19 Nov 2026 • 2,40 kg • Est. Rp7.200 • +48 poin</div>
+          </div>
+          <div class="card compact">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="t-sm">Bank Sampah Karangpucung</div>
+              <span class="badge success">✓ Terverifikasi</span>
+            </div>
+            <div class="b-sm tabular">14 Nov 2026 • 2,10 kg • Rp6.300 • +42 poin</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item active"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: DepositTicketScreen Boarding Pass -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Tiket setoran</div></div><span class="badge warning">⏱ Menunggu</span></div>
+      <div class="content">
+        <!-- Digital Boarding Pass Card -->
+        <div class="card xl" style="gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <div class="b-sm">Tujuan setoran</div>
+              <div class="h-sm">Drop-Point Eco Kampus Tel-U Purwokerto</div>
+              <div class="b-sm">D.I. Panjaitan, Purwokerto</div>
+            </div>
+          </div>
+
+          <div class="perforation"></div>
+
+          <!-- Pure #FFFFFF QR frame with green corner markers -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+            <div style="background:#FFFFFF;padding:16px;border-radius:18px;border:2px solid #BBF7D0;position:relative;box-shadow:0 4px 14px rgba(20,83,45,0.08);">
+              <!-- Stylized high-contrast SVG QR code -->
+              <svg width="172" height="172" viewBox="0 0 21 21" style="display:block;">
+                <rect width="21" height="21" fill="#FFFFFF"/>
+                <!-- 3 finder squares -->
+                <path fill="#111111" d="M0,0 h7v7h-7z M1,1 v5h5v-5z M2,2 h3v3h-3z M14,0 h7v7h-7z M15,1 v5h5v-5z M16,2 h3v3h-3z M0,14 h7v7h-7z M1,15 v5h5v-5z M2,16 h3v3h-3z"/>
+                <!-- Data modules -->
+                <path fill="#111111" d="M8,1h1v1h-1z M10,1h2v1h-2z M8,3h2v2h-2z M11,4h2v1h-2z M9,6h1v2h-1z M12,6h1v1h-1z M1,8h2v1h-2z M5,8h2v2h-2z M8,8h3v1h-3z M12,8h2v2h-2z M16,8h3v1h-3z M20,8h1v2h-1z M0,10h2v2h-2z M3,11h3v1h-3z M7,10h2v3h-2z M10,11h3v2h-3z M14,11h2v2h-2z M17,10h2v2h-2z M8,14h2v2h-2z M11,14h2v1h-2z M14,14h3v3h-3z M18,14h2v2h-2z M9,17h2v2h-2z M12,16h1v3h-1z M15,18h2v2h-2z M18,17h3v2h-3z M10,20h3v1h-3z M19,20h2v1h-2z"/>
+              </svg>
+            </div>
+            <div class="b-sm" style="text-align:center;">Tunjukkan QR ini ke petugas bank sampah</div>
+            <span class="badge info tabular" style="padding:6px 12px;">⏱ Berlaku 23j 59m 20d</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="lv-row"><span class="lv-k">🧴 Botol Plastik PET</span><span class="lv-v">2,40 kg</span></div>
+            <div class="lv-row"><span class="lv-k">Estimasi nilai</span><span class="lv-v" style="color:var(--primary)">Rp7.200 • +48 poin</span></div>
+          </div>
+
+          <div class="code-box">
+            <span class="mono" style="font-size:11.5px;color:var(--primary-deep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">ZSDEP|DEMO|20261119|PET24</span>
+            <span class="badge success">📋 Salin</span>
+          </div>
+        </div>
+
+        <!-- Separated Demo Simulation Box -->
+        <div class="card warm dashed compact">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="l-md" style="color:#92400E;">🎬 Simulasi Demo</span>
+            <span class="badge warning">Khusus 1 HP</span>
+          </div>
+          <div class="b-sm" style="color:#78350F;">Uji verifikasi penimbangan tanpa perangkat kedua.</div>
+          <div class="btn primary sm" style="width:100%;">Simulasikan scan operator (demo 1 HP)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 07: CELEBRATION DIALOG (UI-12) ==================== -->
+<section class="shot" data-shot="07_deposit_celebration_dialog">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Selebrasi Setoran Terverifikasi (`DepositVerifiedCelebrationDialog`)</div>
+      <div class="shot-sub">Dialog kartu radius 24 ber-header heroGradient + konfeti organik + Gold Hero Pill "+48 Poin" + grid dampak 2×2 (tanpa jargon "ledger")</div>
+    </div>
+    <span class="shot-tag">UI-12</span>
+  </div>
+
+  <div class="phones-row">
+    <div class="phone fixed-h" style="background:rgba(17,34,23,0.58);justify-content:center;padding:24px;">
+      <div style="background:#FFFFFF;border-radius:24px;overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,0.32);">
+        <!-- Header gradient with organic confetti dots -->
+        <div class="hero" style="border-radius:0;text-align:center;align-items:center;padding:26px 20px 22px;">
+          <div style="width:64px;height:64px;border-radius:999px;background:rgba(255,255,255,0.18);border:2px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;font-size:30px;">✓</div>
+          <div class="h-md" style="color:#fff;">Setoran Terverifikasi!</div>
+          <span class="badge gold-solid" style="padding:8px 16px;font-size:16px;">★ +48 Poin</span>
+          <div style="font-size:12.5px;opacity:0.9;">Poin ditambahkan ke saldo poinmu</div>
+        </div>
+
+        <!-- Impact 2x2 Grid -->
+        <div style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+          <div class="grid-2" style="gap:10px;">
+            <div class="stat-tile" style="padding:12px;">
+              <div class="b-sm">Nilai Tabungan</div>
+              <div class="t-lg tabular" style="color:var(--primary)">+Rp7.200</div>
+            </div>
+            <div class="stat-tile" style="padding:12px;">
+              <div class="b-sm">Berat Terverifikasi</div>
+              <div class="t-lg tabular">2,40 kg</div>
+            </div>
+            <div class="stat-tile" style="padding:12px;">
+              <div class="b-sm">Estimasi CO₂e</div>
+              <div class="t-lg tabular" style="color:#0284C7">2,80 kg</div>
+            </div>
+            <div class="stat-tile" style="padding:12px;">
+              <div class="b-sm">Komunitas</div>
+              <div class="t-sm" style="color:var(--primary-deep)">RT 05 +2,40 kg</div>
+            </div>
+          </div>
+
+          <div style="text-align:center;">
+            <span class="badge info">✦ Transaksi simulasi demo</span>
+          </div>
+
+          <div class="btn grad">Lanjutkan aksi baik</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 08: MAPS & DETAIL SHEET (UI-13) ==================== -->
+<section class="shot" data-shot="08_maps_and_detail_sheet">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Peta Drop-Point (`MapsScreen`) &amp; Bottom Sheet Detail (`DropPointDetailSheet`)</div>
+      <div class="shot-sub">Kiri: Filter chip warna serasi, peta radius 20 + pin kustom + titik lokasi pengguna + tombol Recenter + MapLegendBar · Kanan: Sheet tarif &amp; tombol Setor ke sini</div>
+    </div>
+    <span class="shot-tag">UI-13</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: MapsScreen -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-title">Peta drop-point</div><div class="icon-btn" title="Perbarui peta dan lokasi">↻</div></div>
+      <div class="content">
+        <div class="chips">
+          <span class="chip active">♻ Bank sampah</span>
+          <span class="chip active" style="border-color:#0D9488;background:#CCFBF1;color:#115E59;">🏭 KSM / TPST</span>
+          <span class="chip active" style="border-color:#DC2626;background:#FEE2E2;color:#991B1B;">⚠ Sampah liar</span>
+        </div>
+
+        <!-- Styled Interactive Map Container -->
+        <div style="height:280px;border-radius:20px;border:1px solid var(--border);position:relative;overflow:hidden;background:#E8F0E6;">
+          <!-- Stylized Purwokerto roads SVG -->
+          <svg width="100%" height="100%" viewBox="0 0 360 280" style="display:block;">
+            <rect width="360" height="280" fill="#EAEFE8"/>
+            <path d="M0,90 Q120,75 210,120 T360,110" stroke="#FFFFFF" stroke-width="10" fill="none"/>
+            <path d="M165,0 L155,280" stroke="#FDE68A" stroke-width="9" fill="none"/>
+            <path d="M40,210 Q180,165 320,235" stroke="#FFFFFF" stroke-width="7" fill="none"/>
+            <path d="M260,0 L240,280" stroke="#FFFFFF" stroke-width="6" fill="none"/>
+            <rect x="60" y="30" width="60" height="40" rx="8" fill="#D4E8D4"/>
+            <rect x="275" y="150" width="65" height="55" rx="8" fill="#D4E8D4"/>
+            <text x="64" y="128" fill="#4B6053" font-size="13" font-weight="700" font-family="Plus Jakarta Sans">Purwokerto</text>
+            <text x="224" y="68" fill="#64748B" font-size="10" font-weight="600">Sumampir</text>
+            <text x="32" y="186" fill="#64748B" font-size="10" font-weight="600">Tanjung</text>
+            <text x="176" y="212" fill="#64748B" font-size="10" font-weight="600">Berkoh</text>
+          </svg>
+          <!-- Custom Pin Markers -->
+          <div style="position:absolute;top:52px;left:180px;width:34px;height:34px;border-radius:999px;background:#0D9488;color:#fff;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;">🏭</div>
+          <div style="position:absolute;top:116px;left:156px;width:36px;height:36px;border-radius:999px;background:#15803D;color:#fff;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(21,128,61,0.35);display:flex;align-items:center;justify-content:center;font-size:15px;">♻</div>
+          <div style="position:absolute;top:164px;left:92px;width:34px;height:34px;border-radius:999px;background:#0D9488;color:#fff;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;">🏭</div>
+          <div style="position:absolute;top:185px;left:228px;width:32px;height:32px;border-radius:999px;background:#DC2626;color:#fff;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(220,38,38,0.25);display:flex;align-items:center;justify-content:center;font-size:13px;">⚠</div>
+          <!-- User Location Halo Dot -->
+          <div style="position:absolute;top:138px;left:195px;width:24px;height:24px;border-radius:999px;background:rgba(13,148,136,0.22);display:flex;align-items:center;justify-content:center;">
+            <div style="width:12px;height:12px;border-radius:999px;background:#0284C7;border:2px solid #fff;"></div>
+          </div>
+          <!-- Single OSM attribution pill bottom-left -->
+          <div style="position:absolute;bottom:10px;left:10px;background:rgba(255,255,255,0.92);padding:4px 8px;border-radius:8px;font-size:10px;font-weight:600;color:var(--muted);">© OpenStreetMap</div>
+          <!-- Recenter 48dp button bottom-right -->
+          <div style="position:absolute;bottom:10px;right:10px;width:44px;height:44px;border-radius:14px;background:#FFFFFF;border:1px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,0.14);display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:18px;" title="Pusatkan ke lokasiku">◎</div>
+        </div>
+
+        <!-- MapLegendBar -->
+        <div class="card compact" style="flex-direction:row;justify-content:space-between;font-size:11.5px;font-weight:600;">
+          <span style="color:#15803D;">● Bank Sampah</span>
+          <span style="color:#0D9488;">● TPST / KSM</span>
+          <span style="color:#DC2626;">● Sampah Liar</span>
+        </div>
+
+        <!-- Nearest Drop-Point List -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="t-lg">Tujuan terdekat</div>
+          <div class="card compact" style="flex-direction:row;align-items:center;gap:12px;">
+            <div class="cat-ico" style="background:#DCFCE7;color:#15803D;">♻</div>
+            <div style="flex:1;min-width:0;">
+              <div class="t-sm">Eco Kampus Tel-U Purwokerto</div>
+              <div class="b-sm">Bank Sampah • 08.00 – 16.00</div>
+            </div>
+            <span class="badge success tabular">450 m</span>
+          </div>
+          <div class="card compact" style="flex-direction:row;align-items:center;gap:12px;">
+            <div class="cat-ico" style="background:#CCFBF1;color:#0F766E;">🏭</div>
+            <div style="flex:1;min-width:0;">
+              <div class="t-sm">TPST Tanjung</div>
+              <div class="b-sm">TPST (9 jenis) • 08.00 – 16.00</div>
+            </div>
+            <span class="badge info tabular">1,8 km</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item active"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: DropPointDetailSheet -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="sheet-stage" style="padding-top:60px;">
+        <div class="sheet">
+          <div class="drag-handle"></div>
+          <div>
+            <div class="chips" style="margin-bottom:6px;">
+              <span class="badge success">♻ Bank Sampah</span>
+              <span class="badge info">✦ Simulasi</span>
+            </div>
+            <div class="h-sm">Drop-Point Eco Kampus Tel-U Purwokerto</div>
+          </div>
+
+          <div class="card compact" style="background:var(--canvas);gap:8px;">
+            <div class="lv-row"><span class="lv-k">📍 Alamat</span><span class="lv-v">D.I. Panjaitan, Purwokerto</span></div>
+            <div class="lv-row"><span class="lv-k">⏰ Jam buka</span><span class="lv-v">08.00 – 16.00 WIB</span></div>
+            <div class="lv-row"><span class="lv-k">📞 Kontak</span><span class="lv-v" style="color:var(--primary)">0812-3456-7890 📋</span></div>
+          </div>
+
+          <div class="t-md">Daftar harga beli sampah</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="lv-row"><div class="cat-row"><div class="cat-ico" style="width:30px;height:30px;background:#E0F2FE;color:#0284C7;">🧴</div><span class="t-sm">Botol Plastik PET</span></div><div style="text-align:right;"><div class="t-sm tabular">Rp3.000 / kg</div><div class="b-sm" style="color:var(--gold)">+20 poin/kg</div></div></div>
+            <div class="divider"></div>
+            <div class="lv-row"><div class="cat-row"><div class="cat-ico" style="width:30px;height:30px;background:#F1F5F9;color:#475569;">🥫</div><span class="t-sm">Logam &amp; Kaleng</span></div><div style="text-align:right;"><div class="t-sm tabular">Rp5.000 / kg</div><div class="b-sm" style="color:var(--gold)">+25 poin/kg</div></div></div>
+            <div class="divider"></div>
+            <div class="lv-row"><div class="cat-row"><div class="cat-ico" style="width:30px;height:30px;background:#FEF9C3;color:#A16207;">🛢</div><span class="t-sm">Minyak Jelantah</span></div><div style="text-align:right;"><div class="t-sm tabular">Rp4.000 / kg</div><div class="b-sm" style="color:var(--gold)">+20 poin/kg</div></div></div>
+            <div class="divider"></div>
+            <div class="lv-row"><div class="cat-row"><div class="cat-ico" style="width:30px;height:30px;background:#FEF3C7;color:#B45309;">📦</div><span class="t-sm">Kertas &amp; Karton</span></div><div style="text-align:right;"><div class="t-sm tabular">Rp1.500 / kg</div><div class="b-sm" style="color:var(--gold)">+10 poin/kg</div></div></div>
+          </div>
+
+          <div class="btn grad" style="margin-top:6px;">▦ Setor ke sini</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 09: COMMUNITY LEADERBOARD & REWARDS (UI-14) ==================== -->
+<section class="shot" data-shot="09_community_leaderboard_and_rewards">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Komunitas — Perbaikan Nested Scaffold + Peringkat Podium &amp; Hadiah Gold</div>
+      <div class="shot-sub">SATU AppBar "Komunitas" + pill TabBar (Peringkat | Hadiah | Kegiatan) · Podium Emas/Perak/Perunggu · Badge "Komunitas saya" compact · Hero Gold Rewards &amp; Coupon Card</div>
+    </div>
+    <span class="shot-tag">UI-14</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: CommunityHub -> Peringkat -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <!-- SINGLE AppBar! No nested AppBar -->
+      <div class="appbar clean">
+        <div class="appbar-title">Komunitas</div>
+        <span class="badge danger" style="padding:7px 11px;">⚠ Lapor</span>
+      </div>
+      <div style="padding:0 16px 8px;">
+        <div class="pill-tabs">
+          <div class="pill-tab active">🏆 Peringkat</div>
+          <div class="pill-tab">🎁 Hadiah</div>
+          <div class="pill-tab">📅 Kegiatan</div>
+        </div>
+      </div>
+
+      <div class="content" style="padding-top:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge gold-solid" style="padding:6px 12px;">★ Poin aktifmu: 185 poin</span>
+          <div class="pill-tabs two" style="width:196px;">
+            <div class="pill-tab active" style="padding:6px 6px;font-size:11.5px;">Komunitas</div>
+            <div class="pill-tab" style="padding:6px 6px;font-size:11.5px;">Warga individu</div>
+          </div>
+        </div>
+
+        <!-- Top-3 Podium -->
+        <div class="podium">
+          <div class="podium-card">
+            <span class="badge neutral">🥈 #2</span>
+            <div class="l-md">Tel-U PWT</div>
+            <div class="t-sm tabular" style="color:var(--primary-deep)">56,0 kg</div>
+            <div class="b-sm" style="font-size:10.5px;">/100 warga</div>
+          </div>
+          <div class="podium-card first">
+            <span class="badge gold-solid">🥇 #1</span>
+            <div class="t-sm">Sumampir</div>
+            <div class="t-lg tabular" style="color:#B45309">64,2 kg</div>
+            <div class="b-sm" style="font-size:10.5px;">/100 warga</div>
+          </div>
+          <div class="podium-card">
+            <span class="badge warning">🥉 #3</span>
+            <div class="l-md">RT 05 Kpc</div>
+            <div class="t-sm tabular" style="color:var(--primary-deep)">54,5 kg</div>
+            <div class="b-sm" style="font-size:10.5px;">/100 warga</div>
+          </div>
+        </div>
+
+        <!-- User's own community highlighted card with COMPACT badge -->
+        <div class="card highlight compact">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div class="t-md">RT 05 RW 02 Karangpucung</div>
+              <div class="b-sm">Purwokerto Selatan • Peringkat #3</div>
+            </div>
+            <span class="badge success">✓ Komunitas saya</span>
+          </div>
+          <div class="grid-3" style="gap:6px;">
+            <div style="background:#fff;border-radius:10px;padding:7px;text-align:center;"><div class="l-md tabular">54,5</div><div class="b-sm" style="font-size:10px;">kg/100</div></div>
+            <div style="background:#fff;border-radius:10px;padding:7px;text-align:center;"><div class="l-md tabular">54,5 kg</div><div class="b-sm" style="font-size:10px;">Total</div></div>
+            <div style="background:#fff;border-radius:10px;padding:7px;text-align:center;"><div class="l-md tabular">100</div><div class="b-sm" style="font-size:10px;">Warga</div></div>
+          </div>
+        </div>
+
+        <div class="card compact">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="t-sm">#4 • KSM Berkoh Lestari</div>
+              <div class="b-sm tabular">48,2 kg/100 warga • 48,2 kg total</div>
+            </div>
+            <span class="badge neutral">Gabung</span>
+          </div>
+        </div>
+
+        <div class="b-sm" style="text-align:center;">Peringkat individu memakai <strong>nama samaran</strong> demi privasi warga.</div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item active"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: CommunityHub -> Hadiah (RewardsScreen) -->
+    <div class="phone">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar clean">
+        <div class="appbar-title">Komunitas</div>
+        <span class="badge danger" style="padding:7px 11px;">⚠ Lapor</span>
+      </div>
+      <div style="padding:0 16px 8px;">
+        <div class="pill-tabs">
+          <div class="pill-tab">🏆 Peringkat</div>
+          <div class="pill-tab active">🎁 Hadiah</div>
+          <div class="pill-tab">📅 Kegiatan</div>
+        </div>
+      </div>
+
+      <div class="content" style="padding-top:6px;">
+        <!-- Hero Gold Points Card -->
+        <div class="hero gold">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12.5px;opacity:0.9;">Saldo poin aktifmu</span>
+            <span class="badge glass">✦ Katalog simulasi</span>
+          </div>
+          <div class="display" style="color:#fff;">185 Poin</div>
+          <div style="font-size:12px;opacity:0.9;">Kumpulkan poin dari setoran QR terverifikasi &amp; tantangan mingguan.</div>
+        </div>
+
+        <div class="chips">
+          <span class="chip active">Semua</span>
+          <span class="chip">🎟 Voucher</span>
+          <span class="chip">🌿 Produk Eco</span>
+          <span class="chip">🌳 Donasi</span>
+        </div>
+
+        <!-- Affordable Reward Card -->
+        <div class="card compact">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div class="cat-row">
+              <div class="cat-ico" style="background:#FEF3C7;color:#B45309;">💰</div>
+              <div>
+                <div class="t-md">Voucher GoPay 10K</div>
+                <div class="b-sm">Contoh saldo digital simulasi</div>
+              </div>
+            </div>
+            <span class="badge gold">100 poin</span>
+          </div>
+          <div class="btn primary sm" style="width:100%;">Tukar Sekarang</div>
+        </div>
+
+        <!-- Unaffordable Reward Card with MOTIVATIVE progress bar -->
+        <div class="card compact">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div class="cat-row">
+              <div class="cat-ico" style="background:#E0F2FE;color:#0284C7;">🏆</div>
+              <div>
+                <div class="t-md">Badge "Eco Warrior"</div>
+                <div class="b-sm">Lencana eksklusif kontributor</div>
+              </div>
+            </div>
+            <span class="badge gold">200 poin</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:92%;background:var(--gold)"></div></div>
+          <div class="b-sm" style="font-weight:600;color:#92400E;">Kurang 15 poin lagi untuk menukar</div>
+        </div>
+
+        <!-- Voucher Ticket Card -->
+        <div class="t-lg">Voucher saya</div>
+        <div class="card compact warm">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="t-sm">🌳 Tanam 1 Pohon</div>
+            <span class="badge info">Simulasi</span>
+          </div>
+          <div class="code-box" style="background:#fff;">
+            <span class="mono" style="font-size:12px;font-weight:600;">ZS-SIM-A48C19F2</span>
+            <span class="badge success">📋 Salin</span>
+          </div>
+        </div>
+
+        <!-- Formatted Point History -->
+        <div class="t-lg">Riwayat poin</div>
+        <div class="card compact" style="gap:10px;">
+          <div class="lv-row">
+            <div><div class="t-sm">Setoran Eco Kampus</div><div class="b-sm">18 Nov 2026 • 16.54</div></div>
+            <span class="t-sm tabular" style="color:var(--success)">+48 poin</span>
+          </div>
+          <div class="divider"></div>
+          <div class="lv-row">
+            <div><div class="t-sm">Tukar Tanam 1 Pohon</div><div class="b-sm">19 Nov 2026 • 06.10</div></div>
+            <span class="t-sm tabular" style="color:var(--danger)">-30 poin</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item active"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 10: EVENTS & DETAIL (UI-15) ==================== -->
+<section class="shot" data-shot="10_events_and_detail">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Kegiatan Komunitas (`EventsScreen`) &amp; Detail (`EventDetailScreen`)</div>
+      <div class="shot-sub">100% istilah "Kegiatan" &amp; konteks Banyumas · Calendar Date Pill, badge "Kamu ikut", progress bar kapasitas, &amp; smart CTA</div>
+    </div>
+    <span class="shot-tag">UI-15</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: EventsScreen -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar clean"><div class="appbar-title">Komunitas</div><span class="badge danger" style="padding:7px 11px;">⚠ Lapor</span></div>
+      <div style="padding:0 16px 8px;">
+        <div class="pill-tabs">
+          <div class="pill-tab">🏆 Peringkat</div>
+          <div class="pill-tab">🎁 Hadiah</div>
+          <div class="pill-tab active">📅 Kegiatan</div>
+        </div>
+      </div>
+      <div class="content" style="padding-top:6px;">
+        <div class="chips">
+          <span class="chip active">Semua</span>
+          <span class="chip">Mendatang</span>
+          <span class="chip">Berlangsung</span>
+          <span class="chip">Selesai</span>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;gap:12px;align-items:flex-start;">
+            <div class="cal-pill"><div class="cal-mon">NOV</div><div class="cal-day">22</div></div>
+            <div style="flex:1;min-width:0;">
+              <div class="chips" style="gap:6px;margin-bottom:5px;">
+                <span class="badge info">● Mendatang</span>
+                <span class="badge success">✓ Kamu ikut</span>
+              </div>
+              <div class="t-md">Workshop Maggot BSF Kedungrandu</div>
+              <div class="b-sm" style="margin-top:3px;">📍 TPST Kedungrandu, Patikraja • 08.00 – 11.00</div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span style="color:var(--muted)">Kapasitas peserta</span>
+              <span class="tabular" style="font-weight:700;color:var(--primary-deep)">22 / 30 peserta</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:73%"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;gap:12px;align-items:flex-start;">
+            <div class="cal-pill"><div class="cal-mon">NOV</div><div class="cal-day">25</div></div>
+            <div style="flex:1;min-width:0;">
+              <div class="chips" style="gap:6px;margin-bottom:5px;">
+                <span class="badge info">● Mendatang</span>
+              </div>
+              <div class="t-md">Aksi Bersih Sungai Pelus</div>
+              <div class="b-sm" style="margin-top:3px;">📍 Taman Andhang Pangrenan, Purwokerto • 07.00</div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span style="color:var(--muted)">Kapasitas peserta</span>
+              <span class="tabular" style="font-weight:700;color:var(--primary-deep)">14 / 50 peserta</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:28%"></div></div>
+          </div>
+        </div>
+
+        <div style="margin-top:auto;display:flex;justify-content:flex-end;">
+          <div class="btn grad sm" style="border-radius:16px;padding:12px 16px;box-shadow:0 8px 20px rgba(20,83,45,0.25);">＋ Buat Kegiatan</div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda</span></div>
+        <div class="nav-item"><div class="nav-pill">⊞</div><span>Pilah AI</span></div>
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Setor QR</span></div>
+        <div class="nav-item"><div class="nav-pill">🗺</div><span>Peta</span></div>
+        <div class="nav-item active"><div class="nav-pill">🏆</div><span>Komunitas</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: EventDetailScreen -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Detail kegiatan</div></div></div>
+      <div class="content">
+        <div class="hero">
+          <div class="chips" style="gap:6px;">
+            <span class="badge glass">● Mendatang</span>
+            <span class="badge glass">✦ Simulasi</span>
+          </div>
+          <div class="h-sm" style="color:#fff;">Workshop Maggot BSF Kedungrandu</div>
+          <div style="font-size:12.5px;opacity:0.9;">Penyelenggara: KSM Kedungrandu Banyumas</div>
+        </div>
+
+        <div class="card" style="gap:10px;">
+          <div class="lv-row"><span class="lv-k">📅 Tanggal</span><span class="lv-v">22 November 2026</span></div>
+          <div class="divider"></div>
+          <div class="lv-row"><span class="lv-k">⏰ Waktu</span><span class="lv-v">08.00 – 11.00 WIB</span></div>
+          <div class="divider"></div>
+          <div class="lv-row"><span class="lv-k">📍 Lokasi</span><span class="lv-v">TPST Kedungrandu</span></div>
+          <div class="divider"></div>
+          <div>
+            <div class="lv-row" style="margin-bottom:6px;"><span class="lv-k">👥 Peserta</span><span class="lv-v">22 / 30 peserta</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:73%"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="t-md">Tentang kegiatan</div>
+          <div class="b-md" style="color:var(--muted);">Pelatihan praktis mengolah sampah sisa makanan rumah tangga menjadi pakan maggot BSF dan kompos bernilai ekonomi di tingkat RT/RW Banyumas.</div>
+        </div>
+      </div>
+      <div class="sticky-bar">
+        <div class="btn grad">✓ Ikuti kegiatan</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 11: REPORT & CLEANUP VERIFICATION AI (UI-16) ==================== -->
+<section class="shot" data-shot="11_report_and_cleanup_ai">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Lapor Sampah Liar (`ReportScreen`) &amp; Verifikasi Pembersihan AI (`CleanupVerificationScreen`)</div>
+      <div class="shot-sub">Kiri: Jalur cepat AI cleanup + PhotoCaptureCard + ChoiceChips + GPS · Kanan: Labeled 4-Step Stepper, Before vs After, CleanupEvidenceCard (0 hardcoded Colors.*)</div>
+    </div>
+    <span class="shot-tag">UI-16</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: ReportScreen -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Lapor sampah</div></div></div>
+      <div class="content">
+        <div class="card highlight compact">
+          <div class="t-sm" style="color:var(--primary-deep)">✨ Ingin langsung bersihkan lokasi ini?</div>
+          <div class="b-sm">Buktikan pembersihan sebelum &amp; sesudah dengan AI Vision + GPS.</div>
+          <div class="btn grad sm" style="width:100%;">Buka Verifikasi Pembersihan AI →</div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);">
+          <div class="divider"></div><span style="white-space:nowrap;">Atau laporkan titik sampah liar</span><div class="divider"></div>
+        </div>
+
+        <!-- Unified PhotoCaptureCard (empty state) -->
+        <div class="dropzone" style="padding:18px 14px;">
+          <div style="width:44px;height:44px;border-radius:14px;background:#DCFCE7;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:20px;">📷</div>
+          <div class="t-sm">Ambil foto lokasi sampah</div>
+          <div class="b-sm">Otomatis dikompres ≤ 300 KB • EXIF dibersihkan</div>
+          <div class="btn outlined sm">📷 Ambil Foto</div>
+        </div>
+
+        <div>
+          <span class="field-lbl">Jenis sampah dominan</span>
+          <div class="chips">
+            <span class="chip active">🧴 Plastik</span>
+            <span class="chip">🍽 Organik</span>
+            <span class="chip">📦 Kertas</span>
+            <span class="chip">🔋 B3</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="field-lbl">Perkiraan jumlah</span>
+          <div class="field"><span>2 karung sedang</span></div>
+        </div>
+
+        <div>
+          <span class="field-lbl">Lokasi GPS</span>
+          <div style="display:flex;gap:8px;">
+            <div class="field" style="flex:1;"><span>Sekitar -7,435°, 109,249°</span></div>
+            <div class="btn tonal sm" style="width:48px;padding:0;">◎</div>
+          </div>
+        </div>
+      </div>
+      <div class="sticky-bar">
+        <div class="btn primary">Kirim Laporan</div>
+      </div>
+    </div>
+
+    <!-- Phone B: CleanupVerificationScreen Step 3 Results -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Verifikasi Bersih AI</div></div></div>
+      <div class="content">
+        <!-- 4-Step Labeled Stepper -->
+        <div class="stepper">
+          <div class="step-item done"><div class="step-dot">✓</div><span class="l-sm">Sebelum</span></div>
+          <div class="step-item done"><div class="step-dot">✓</div><span class="l-sm">Bersihkan</span></div>
+          <div class="step-item done"><div class="step-dot">✓</div><span class="l-sm">Sesudah</span></div>
+          <div class="step-item curr"><div class="step-dot">4</div><span class="l-sm" style="color:var(--primary-deep)">Hasil</span></div>
+        </div>
+
+        <!-- Main Result Banner -->
+        <div class="card highlight compact">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="badge success">✓ Pembersihan Lolos AI</span>
+            <span class="h-sm tabular" style="color:var(--primary)">90/100</span>
+          </div>
+          <div class="b-sm" style="color:var(--ink)">Area terlihat jauh lebih bersih dibandingkan foto sebelum pembersihan.</div>
+        </div>
+
+        <!-- Before vs After Side-by-side -->
+        <div class="grid-2" style="gap:10px;">
+          <div style="height:110px;border-radius:14px;background:linear-gradient(135deg,#78716C,#57534E);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;">
+            <span class="badge warning" style="position:absolute;top:8px;left:8px;">Sebelum</span>
+            Foto Area Kotor
+          </div>
+          <div style="height:110px;border-radius:14px;background:linear-gradient(135deg,#15803D,#0D9488);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;">
+            <span class="badge success" style="position:absolute;top:8px;left:8px;">Sesudah</span>
+            Foto Area Bersih
+          </div>
+        </div>
+
+        <!-- CleanupEvidenceCard (preserving exact test strings!) -->
+        <div class="card compact">
+          <div class="t-md">Bukti Verifikasi</div>
+          <div class="lv-row"><span class="lv-k">📍 Jarak GPS &lt; 50 m (12 m)</span><span class="badge success">✓ Cocok</span></div>
+          <div class="divider"></div>
+          <div class="lv-row"><span class="lv-k">⏱ Urutan waktu valid</span><span class="badge success">✓ Valid</span></div>
+          <div class="divider"></div>
+          <div class="lv-row"><span class="lv-k">🤖 Verifikasi visual AI: 90/100</span><span class="badge success">✓ Lolos</span></div>
+        </div>
+
+        <div class="card compact">
+          <div class="lv-row"><span class="lv-k">📍 Lokasi</span><span class="lv-v">Sekitar -7,435°, 109,249°</span></div>
+          <div class="chips" style="margin-top:4px;">
+            <span class="badge info">🧴 Plastik PET</span>
+            <span class="badge neutral">🗑 Kemasan sachet</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified StickyBottomActionBar -->
+      <div class="sticky-bar">
+        <div class="btn grad">Kirim Bukti Pembersihan</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 12: ACCESSIBILITY SETTINGS LIGHT VS HIGH CONTRAST (UI-17) ==================== -->
+<section class="shot" data-shot="12_accessibility_light_and_hc">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Pengaturan Aksesibilitas (`AccessibilitySettingsScreen`) — Light vs High Contrast</div>
+      <div class="shot-sub">Tepat 2 SwitchListTile (Kontras tinggi, Bantuan suara otomatis), ChoiceChip 100%–200%, &amp; Kartu Pratinjau Langsung (100% patuh widget_test.dart)</div>
+    </div>
+    <span class="shot-tag">UI-17</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: Light Mode -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Aksesibilitas</div></div><span class="badge info">Light</span></div>
+      <div class="content">
+        <div class="card">
+          <div class="l-md" style="color:var(--primary)">TAMPILAN</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="cat-ico" style="background:var(--tinted);color:var(--primary);">◐</div>
+            <div style="flex:1;">
+              <div class="t-md">Kontras tinggi</div>
+              <div class="b-sm">Teks dan garis kartu lebih tegas (WCAG AAA).</div>
+            </div>
+            <div class="switch"><div class="switch-knob"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="l-md" style="color:var(--primary)">UKURAN TEKS MINIMUM</div>
+          <div class="b-sm">Ukuran teks sistem yang lebih besar tetap dihormati.</div>
+          <div class="chips">
+            <span class="chip active">100%</span>
+            <span class="chip">130%</span>
+            <span class="chip">160%</span>
+            <span class="chip">200%</span>
+          </div>
+          <div class="card compact tinted" style="margin-top:4px;">
+            <div class="l-sm" style="color:var(--primary-deep)">PRATINJAU TAMPILAN TEKS</div>
+            <div class="b-md">Pisahkan botol plastik bersih dan kering sebelum disetor ke bank sampah.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="l-md" style="color:var(--primary)">AUDIO</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="cat-ico" style="background:#FEF3C7;color:#B45309;">🔊</div>
+            <div style="flex:1;">
+              <div class="t-md">Bantuan suara otomatis</div>
+              <div class="b-sm">Bacakan hasil scan baru dalam Bahasa Indonesia.</div>
+            </div>
+            <div class="switch on"><div class="switch-knob"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone B: High Contrast Mode + 130/160% preview -->
+    <div class="phone fixed-h hc">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar" style="border-bottom:1.5px solid #14532D;"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Aksesibilitas</div></div><span class="badge success" style="border-color:#14532D;">Kontras Tinggi</span></div>
+      <div class="content">
+        <div class="card">
+          <div class="l-md" style="color:#052E16;">TAMPILAN</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="cat-ico" style="background:#D1FAE5;color:#052E16;border:1.5px solid #14532D;">◐</div>
+            <div style="flex:1;">
+              <div class="t-md" style="font-size:17px;">Kontras tinggi</div>
+              <div class="b-sm" style="font-size:13.5px;color:#1F2937;">Teks dan garis kartu lebih tegas.</div>
+            </div>
+            <div class="switch on"><div class="switch-knob"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="l-md" style="color:#052E16;">UKURAN TEKS MINIMUM</div>
+          <div class="chips">
+            <span class="chip">100%</span>
+            <span class="chip">130%</span>
+            <span class="chip active" style="border-width:2px;">160%</span>
+            <span class="chip">200%</span>
+          </div>
+          <div class="card compact tinted" style="margin-top:4px;border-width:1.5px;">
+            <div class="l-sm" style="color:#052E16;">PRATINJAU TAMPILAN TEKS (160%)</div>
+            <div style="font-size:18px;font-weight:600;line-height:1.4;color:#000;">Pisahkan botol plastik bersih dan kering sebelum disetor.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="l-md" style="color:#052E16;">AUDIO</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="cat-ico" style="background:#FDE68A;color:#78350F;border:1.5px solid #78350F;">🔊</div>
+            <div style="flex:1;">
+              <div class="t-md" style="font-size:17px;">Bantuan suara otomatis</div>
+              <div class="b-sm" style="font-size:13.5px;color:#1F2937;">Bacakan hasil scan otomatis.</div>
+            </div>
+            <div class="switch on"><div class="switch-knob"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 13: OPERATOR POS & DASHBOARD (UI-18, UI-19) ==================== -->
+<section class="shot" data-shot="13_operator_pos_and_dashboard">
+  <div class="shot-head">
+    <div>
+      <div class="shot-title">Mode Operator — Scanner Reticle (`UI-18`), POS Timbangan &amp; Rekap Harga (`UI-19`)</div>
+      <div class="shot-sub">Kiri: Pemindai QR + reticle &amp; tombol Torch/Tutup · Tengah: POS Timbangan taktil (+0,5/+1,0/Reset) · Kanan: 3-KPI strip, komposisi warna, &amp; tarif</div>
+    </div>
+    <span class="shot-tag">UI-18 · UI-19</span>
+  </div>
+
+  <div class="phones-row">
+    <!-- Phone A: OperatorScanScreen -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-title">Scan setoran</div><div class="icon-btn" title="Perbarui tiket">↻</div></div>
+      <div class="content">
+        <!-- Camera Viewfinder with Corner Reticle + Floating Controls -->
+        <div style="height:268px;border-radius:20px;background:radial-gradient(circle at center,#1E3527 0%,#0E1B13 100%);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:44px;color:#fff;">
+          <!-- Reticle corners -->
+          <div style="width:126px;height:126px;position:relative;">
+            <div style="position:absolute;top:0;left:0;width:24px;height:24px;border-top:4px solid #4ADE80;border-left:4px solid #4ADE80;border-radius:6px 0 0 0;"></div>
+            <div style="position:absolute;top:0;right:0;width:24px;height:24px;border-top:4px solid #4ADE80;border-right:4px solid #4ADE80;border-radius:0 6px 0 0;"></div>
+            <div style="position:absolute;bottom:0;left:0;width:24px;height:24px;border-bottom:4px solid #4ADE80;border-left:4px solid #4ADE80;border-radius:0 0 0 6px;"></div>
+            <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;border-bottom:4px solid #4ADE80;border-right:4px solid #4ADE80;border-radius:0 0 6px 0;"></div>
+            <div style="position:absolute;top:50%;left:8px;right:8px;height:2px;background:linear-gradient(90deg,transparent,#4ADE80,transparent);"></div>
+          </div>
+          <div style="font-size:11.5px;opacity:0.88;margin-top:12px;">Arahkan kamera ke QR tiket warga</div>
+          <!-- Floating Torch & Close bar -->
+          <div style="position:absolute;bottom:14px;display:flex;gap:10px;">
+            <span class="badge glass" style="padding:7px 12px;">⚡ Lampu</span>
+            <span class="badge glass" style="padding:7px 12px;background:rgba(220,38,38,0.45);">✕ Tutup</span>
+          </div>
+        </div>
+
+        <!-- Manual QR Input -->
+        <div class="card compact">
+          <div class="l-md">Input kode manual</div>
+          <div style="display:flex;gap:8px;">
+            <div class="field" style="flex:1;padding:10px 12px;"><span class="b-sm">ZSDEP|...</span></div>
+            <div class="btn primary sm">Periksa</div>
+          </div>
+        </div>
+
+        <!-- Pending Tickets Queue -->
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="sec-head">
+            <span class="t-md">Tiket menunggu penimbangan</span>
+            <span class="badge warning">1</span>
+          </div>
+          <div class="card compact" style="flex-direction:row;align-items:center;justify-content:space-between;">
+            <div>
+              <div class="t-sm">Rina • Eco Kampus Tel-U</div>
+              <div class="b-sm tabular">Botol PET • Est. 2,40 kg</div>
+            </div>
+            <span style="color:var(--primary);font-weight:700;">›</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav op">
+        <div class="nav-item active"><div class="nav-pill">▦</div><span>Scan Setoran</span></div>
+        <div class="nav-item"><div class="nav-pill">🧾</div><span>Rekap &amp; Harga</span></div>
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda Warga</span></div>
+      </div>
+    </div>
+
+    <!-- Phone B: WeightVerificationScreen POS -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-left"><div class="icon-btn" style="width:36px;height:36px;">←</div><div class="appbar-title">Timbang &amp; verifikasi</div></div></div>
+      <div class="content">
+        <div class="card compact tinted">
+          <div class="t-sm">Warga: Rina • Tiket #PET24</div>
+          <div class="b-sm">Drop-Point Eco Kampus Tel-U Purwokerto</div>
+        </div>
+
+        <!-- Tactile POS Weight Item Card -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="cat-row"><div class="cat-ico" style="background:#E0F2FE;color:#0284C7;">🧴</div><div><div class="t-sm">Botol Plastik PET</div><div class="b-sm">Rp3.000/kg • 20 poin/kg</div></div></div>
+            <span style="color:var(--danger);font-weight:700;">🗑</span>
+          </div>
+          <div class="field focused"><span class="h-sm tabular">2,40</span><span class="t-sm" style="color:var(--muted)">kg</span></div>
+          <div class="grid-3" style="gap:8px;">
+            <div class="btn tonal sm" style="width:100%;">+0,5 kg</div>
+            <div class="btn tonal sm" style="width:100%;">+1,0 kg</div>
+            <div class="btn outlined sm" style="width:100%;">Reset</div>
+          </div>
+        </div>
+
+        <div class="chips">
+          <span class="chip">＋ ♻ HDPE/PP</span>
+          <span class="chip">＋ 📦 Kertas</span>
+          <span class="chip">＋ 🥫 Logam</span>
+        </div>
+
+        <!-- OperatorPayoutSummary -->
+        <div class="card highlight">
+          <div class="t-md">Ringkasan kirim ke warga</div>
+          <div class="grid-2" style="gap:8px;">
+            <div style="background:#fff;border-radius:10px;padding:9px;"><div class="b-sm">Total Berat</div><div class="t-md tabular">2,40 kg</div></div>
+            <div style="background:#fff;border-radius:10px;padding:9px;"><div class="b-sm">Saldo Warga</div><div class="t-md tabular" style="color:var(--primary)">Rp7.200</div></div>
+            <div style="background:#fff;border-radius:10px;padding:9px;"><div class="b-sm">Poin Warga</div><div class="t-md tabular" style="color:var(--gold)">+48 poin</div></div>
+            <div style="background:#fff;border-radius:10px;padding:9px;"><div class="b-sm">CO₂e Dicegah</div><div class="t-md tabular">2,80 kg</div></div>
+          </div>
+        </div>
+
+        <div class="card compact dashed" style="flex-direction:row;align-items:center;justify-content:space-between;">
+          <div class="b-sm">📷 Foto bukti timbangan (opsional)</div>
+          <span class="badge info">Ambil</span>
+        </div>
+      </div>
+
+      <div class="sticky-bar">
+        <div class="btn grad">✓ Konfirmasi &amp; kirim saldo/poin</div>
+      </div>
+    </div>
+
+    <!-- Phone C: OperatorDashboardScreen -->
+    <div class="phone fixed-h">
+      <div class="status-bar"><span>09:41</span><div class="pill-cam"></div><div class="status-icons"><span>5G</span><span>88%</span></div></div>
+      <div class="appbar"><div class="appbar-title">Rekap &amp; harga</div><div class="icon-btn" title="Perbarui">↻</div></div>
+      <div class="content">
+        <div class="card compact">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="t-sm">Eco Kampus Tel-U Purwokerto</div>
+            <span class="badge info">Hari ini • 19 Nov</span>
+          </div>
+        </div>
+
+        <!-- 3 KPI Strip -->
+        <div class="grid-3" style="gap:8px;">
+          <div class="stat-tile" style="padding:11px;"><div class="b-sm">Setoran</div><div class="t-lg tabular">6</div></div>
+          <div class="stat-tile" style="padding:11px;"><div class="b-sm">Berat</div><div class="t-lg tabular">14,8 kg</div></div>
+          <div class="stat-tile" style="padding:11px;"><div class="b-sm">Disalurkan</div><div class="t-md tabular" style="color:var(--primary)">Rp42,6rb</div></div>
+        </div>
+
+        <!-- Category Composition Bars -->
+        <div class="card compact" style="gap:10px;">
+          <div class="t-md">Komposisi hari ini</div>
+          <div>
+            <div class="lv-row" style="font-size:12.5px;margin-bottom:4px;"><span>🧴 Botol PET</span><span class="tabular" style="font-weight:700;">9,2 kg (62%)</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:62%;background:#0284C7;"></div></div>
+          </div>
+          <div>
+            <div class="lv-row" style="font-size:12.5px;margin-bottom:4px;"><span>📦 Kertas &amp; Karton</span><span class="tabular" style="font-weight:700;">3,6 kg (24%)</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:24%;background:#B45309;"></div></div>
+          </div>
+          <div>
+            <div class="lv-row" style="font-size:12.5px;margin-bottom:4px;"><span>🥫 Logam &amp; Kaleng</span><span class="tabular" style="font-weight:700;">2,0 kg (14%)</span></div>
+            <div class="prog-track"><div class="prog-fill" style="width:14%;background:#475569;"></div></div>
+          </div>
+        </div>
+
+        <!-- Tariff Price Manager -->
+        <div class="sec-head"><span class="t-md">Harga beli sampah</span><span class="badge info">✦ Simulasi</span></div>
+        <div class="card compact" style="gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="cat-row"><div class="cat-ico" style="width:34px;height:34px;background:#E0F2FE;color:#0284C7;">🧴</div><div><div class="t-sm">Botol Plastik PET</div><div class="b-sm">Rp3.000/kg • 20 poin</div></div></div>
+            <div class="icon-btn tinted" style="width:40px;height:40px;">✎</div>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="cat-row"><div class="cat-ico" style="width:34px;height:34px;background:#F1F5F9;color:#475569;">🥫</div><div><div class="t-sm">Logam &amp; Kaleng</div><div class="b-sm">Rp5.000/kg • 25 poin</div></div></div>
+            <div class="icon-btn tinted" style="width:40px;height:40px;">✎</div>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="cat-row"><div class="cat-ico" style="width:34px;height:34px;background:#FEF9C3;color:#A16207;">🛢</div><div><div class="t-sm">Minyak Jelantah</div><div class="b-sm">Rp4.000/kg • 20 poin</div></div></div>
+            <div class="icon-btn tinted" style="width:40px;height:40px;">✎</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav op">
+        <div class="nav-item"><div class="nav-pill">▦</div><span>Scan Setoran</span></div>
+        <div class="nav-item active"><div class="nav-pill">🧾</div><span>Rekap &amp; Harga</span></div>
+        <div class="nav-item"><div class="nav-pill">⌂</div><span>Beranda Warga</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

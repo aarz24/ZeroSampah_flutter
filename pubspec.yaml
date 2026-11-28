@@ -78,9 +78,26 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - .env
+    - assets/images/banyumas-passbook.webp
+    - assets/images/pilah-botol.webp
+    - assets/images/peta-banyumas.webp
+    - assets/images/peringkat-banyumas.webp
+    - assets/images/hadiah-counter.webp
+    - assets/images/kegiatan-banyumas.webp
+    - assets/maps/
+    - assets/images/setor-counter.webp
+    - assets/images/deposit-materials/
     - assets/fonts/Roboto-LICENSE.txt
-  # CanvasKit uses this family for its default text when the demo runs offline.
+    - assets/fonts/PlusJakartaSans-OFL.txt
+    - assets/fonts/DMSerifText-OFL.txt
   fonts:
+    - family: DM Serif Text
+      fonts:
+        - asset: assets/fonts/DMSerifText-Regular.ttf
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf
+    # CanvasKit also needs its default family locally in the offline demo.
     - family: Roboto
       fonts:
         - asset: assets/fonts/Roboto-Regular.ttf

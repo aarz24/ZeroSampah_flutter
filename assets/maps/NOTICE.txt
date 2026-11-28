@@ -1,0 +1,31 @@
+Purwokerto offline map
+
+Map data © OpenStreetMap contributors.
+https://www.openstreetmap.org/copyright
+
+The geographic database in purwokerto.json is available under the
+Open Data Commons Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Derived from OpenFreeMap's 22 November 2026 planet snapshot using the
+OpenMapTiles vector schema. Twelve zoom-13 tiles around Purwokerto were
+filtered to main and tertiary roads, railways, waterways, rivers and lakes,
+farmland, parks, grass, woods and university grounds. Paths were clipped to
+tile boundaries, simplified and rounded to 0.00001 degrees. Place names
+and their label anchors were taken from the same snapshot's place layer.
+
+OpenFreeMap
+https://openfreemap.org/
+
+© OpenMapTiles
+https://openmaptiles.org/
+
+Snapshot
+https://tiles.openfreemap.org/planet/20261122_124456_pt/{z}/{x}/{y}.pbf
+
+The input files are zoom 13, x 6580 through 6583 and y 4264 through 4266.
+Save the twelve existing tiles as {x}_{y}.pbf in a directory and run
+python scripts/extract_purwokerto_map.py <directory> to regenerate the asset.
+Each path contains alternating latitude and longitude integer offsets from
+latitude -7.4 and longitude 109.24, in units of 0.00001 degrees. Areas
+group an exterior ring and any interior rings.

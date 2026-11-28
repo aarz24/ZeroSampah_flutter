@@ -139,31 +139,37 @@ final List<CommunitySeed> banyumasCommunities = List.unmodifiable([
     ),
 ]);
 
-List<CleanUpEvent> get banyumasEvents => [
-  for (var i = 0; i < 5; i++)
-    CleanUpEvent(
-      isDemo: true,
-      id: '40000000-0000-4000-8000-${(i + 1).toString().padLeft(12, '0')}',
-      title: const [
-        'Gerebek Pilah Sampah Kos D.I. Panjaitan',
-        'Bersih Bantaran Sungai Kranji',
-        'Workshop Maggot BSF Kedungrandu',
-        'Pilah Bersama Warga Sumampir',
-        'Edukasi Isi Ulang Bancarkembar',
-      ][i],
-      description:
-          'Kegiatan simulasi edukasi dan aksi komunitas Purwokerto. '
-          'Jadwal belum merupakan undangan kegiatan nyata.',
-      date: DateTime.now().add(Duration(days: 3 + i * 2)),
-      time: '08:00 - 11:00',
-      location: const [
-        'D.I. Panjaitan, Purwokerto',
-        'Sungai Kranji, Purwokerto',
-        'Kedungrandu, Patikraja',
-        'Sumampir, Purwokerto Utara',
-        'Bancarkembar, Purwokerto Utara',
-      ][i],
-      organizerName: 'Komunitas ZeroSampah (Simulasi)',
-      maxParticipants: 50,
-    ),
-];
+List<CleanUpEvent> get banyumasEvents {
+  final today = DateTime.now();
+  DateTime scheduledAt(int index, int hour) =>
+      DateTime(today.year, today.month, today.day + 3 + index * 2, hour);
+  return [
+    for (var i = 0; i < 5; i++)
+      CleanUpEvent(
+        isDemo: true,
+        id: '40000000-0000-4000-8000-${(i + 1).toString().padLeft(12, '0')}',
+        title: const [
+          'Gerebek Pilah Sampah Kos D.I. Panjaitan',
+          'Bersih Bantaran Sungai Kranji',
+          'Workshop Maggot BSF Kedungrandu',
+          'Pilah Bersama Warga Sumampir',
+          'Edukasi Isi Ulang Bancarkembar',
+        ][i],
+        description:
+            'Kegiatan simulasi edukasi dan aksi komunitas Purwokerto. '
+            'Jadwal belum merupakan undangan kegiatan nyata.',
+        date: scheduledAt(i, 8),
+        endsAt: scheduledAt(i, 11),
+        time: '08:00 - 11:00',
+        location: const [
+          'D.I. Panjaitan, Purwokerto',
+          'Sungai Kranji, Purwokerto',
+          'Kedungrandu, Patikraja',
+          'Sumampir, Purwokerto Utara',
+          'Bancarkembar, Purwokerto Utara',
+        ][i],
+        organizerName: 'Komunitas ZeroSampah (Simulasi)',
+        maxParticipants: 50,
+      ),
+  ];
+}

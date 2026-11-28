@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_semantic_colors.dart';
 
 class CleanUpEvent {
   final bool isDemo;
@@ -7,6 +8,7 @@ class CleanUpEvent {
   final String title;
   final String description;
   final DateTime date;
+  final DateTime? endsAt;
   final String time;
   final String location;
   final String? locationCoords;
@@ -14,7 +16,8 @@ class CleanUpEvent {
   final int maxParticipants;
   final List<String> participants;
   final String? imageUrl;
-  final EventStatus status;
+  final EventStatus? _fixedStatus;
+  final bool startedByOrganizer;
 
   CleanUpEvent({
     required this.id,
@@ -23,6 +26,7 @@ class CleanUpEvent {
     required this.title,
     required this.description,
     required this.date,
+    this.endsAt,
     required this.time,
     required this.location,
     this.locationCoords,
@@ -31,8 +35,9 @@ class CleanUpEvent {
     List<String>? participants,
     this.imageUrl,
     EventStatus? status,
+    this.startedByOrganizer = false,
   }) : participants = participants ?? [],
-       status = status ?? _calculateStatus(date);
+       _fixedStatus = status;
 
   /// Parses an event from the backend's `/api/events` JSON response.
   /// Handles common field-name variations gracefully.
@@ -59,6 +64,11 @@ class CleanUpEvent {
       title: json['title']?.toString() ?? json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       date: parseDate(),
+      endsAt: DateTime.tryParse(
+        (json['ends_at'] ?? json['endsAt'] ?? '').toString(),
+      ),
+      status: json['status'] == 'completed' ? EventStatus.completed : null,
+      startedByOrganizer: json['status'] == 'ongoing',
       time: json['time']?.toString() ?? json['eventTime']?.toString() ?? '',
       location: json['location']?.toString() ?? '',
       locationCoords:
@@ -86,12 +96,13 @@ class CleanUpEvent {
 
   bool isJoined(String userId) => participants.contains(userId);
 
-  static EventStatus _calculateStatus(DateTime date) {
+  EventStatus get status {
+    if (_fixedStatus case final fixed?) return fixed;
     final now = DateTime.now();
-    final eventEnd = date.add(const Duration(hours: 4));
-    if (now.isBefore(date)) return EventStatus.upcoming;
-    if (now.isAfter(eventEnd)) return EventStatus.completed;
-    return EventStatus.ongoing;
+    final end = endsAt ?? date.add(const Duration(hours: 4));
+    if (!now.isBefore(end)) return EventStatus.completed;
+    if (startedByOrganizer || !now.isBefore(date)) return EventStatus.ongoing;
+    return EventStatus.upcoming;
   }
 
   CleanUpEvent copyWith({
@@ -99,6 +110,7 @@ class CleanUpEvent {
     String? title,
     String? description,
     DateTime? date,
+    DateTime? endsAt,
     String? time,
     String? location,
     String? locationCoords,
@@ -116,6 +128,7 @@ class CleanUpEvent {
       title: title ?? this.title,
       description: description ?? this.description,
       date: date ?? this.date,
+      endsAt: endsAt ?? this.endsAt,
       time: time ?? this.time,
       location: location ?? this.location,
       locationCoords: locationCoords ?? this.locationCoords,
@@ -123,7 +136,8 @@ class CleanUpEvent {
       maxParticipants: maxParticipants ?? this.maxParticipants,
       participants: participants ?? this.participants,
       imageUrl: imageUrl ?? this.imageUrl,
-      status: status ?? this.status,
+      status: status ?? _fixedStatus,
+      startedByOrganizer: startedByOrganizer,
     );
   }
 
@@ -141,11 +155,11 @@ class CleanUpEvent {
   Color get statusColor {
     switch (status) {
       case EventStatus.upcoming:
-        return Colors.orange;
+        return AppSemanticColors.light.warning;
       case EventStatus.ongoing:
-        return Colors.green;
+        return AppSemanticColors.light.success;
       case EventStatus.completed:
-        return Colors.grey;
+        return AppSemanticColors.light.textMuted;
     }
   }
 

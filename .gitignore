@@ -50,6 +50,7 @@ app.*.map.json
 
 # Dokumen lomba (jangan ikut repo)
 /*.pdf
+/*.docx
 
 # Python cache
 __pycache__/

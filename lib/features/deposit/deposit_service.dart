@@ -18,6 +18,17 @@ import 'deposit_models.dart';
 final depositClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
+
+// The home shortcut, deposit hub and open ticket share the same expiry instant.
+final depositDeadlinePassedProvider = Provider.autoDispose
+    .family<bool, DateTime>((ref, deadline) {
+      final remaining = deadline.difference(ref.watch(depositClockProvider)());
+      if (remaining <= Duration.zero) return true;
+      final timer = Timer(remaining, ref.invalidateSelf);
+      ref.onDispose(timer.cancel);
+      return false;
+    });
+
 final depositsProvider = NotifierProvider<DepositNotifier, List<DepositTicket>>(
   DepositNotifier.new,
 );

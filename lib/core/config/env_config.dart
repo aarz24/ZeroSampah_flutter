@@ -26,13 +26,15 @@ abstract final class EnvConfig {
   static String get geminiApiKey =>
       _read('GEMINI_API_KEY', const String.fromEnvironment('GEMINI_API_KEY'));
 
-  static bool get isDemoMode {
-    final value = _read(
-      'DEMO_MODE',
-      const String.fromEnvironment('DEMO_MODE'),
-    ).toLowerCase();
+  static String get _demoSetting => _read(
+    'DEMO_MODE',
+    const String.fromEnvironment('DEMO_MODE'),
+  ).toLowerCase();
 
-    return switch (value) {
+  static bool get explicitlyDemo => _demoSetting == 'true';
+
+  static bool get isDemoMode {
+    return switch (_demoSetting) {
       'true' => true,
       'false' => false,
       _ => supabaseUrl.isEmpty,

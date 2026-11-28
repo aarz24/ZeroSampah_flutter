@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/auth/user_role_provider.dart';
 import '../../core/offline/offline_queue_service.dart';
 import '../../core/utils/image_optimizer.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ui_kit.dart';
 import '../cleanup_verification/cleanup_verification_screen.dart';
 import 'report_service.dart';
 
@@ -25,6 +25,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   final _amountController = TextEditingController();
   final _locationController = TextEditingController();
   CapturedPhotoMeta? _selectedImage;
+  Position? _gps;
+  bool _missingPhoto = false;
   bool _isSubmitting = false;
   String _requestId = const Uuid().v4();
 
@@ -56,7 +58,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       );
       if (photo != null && mounted) {
         _markChanged();
-        setState(() => _selectedImage = photo);
+        setState(() {
+          _selectedImage = photo;
+          _missingPhoto = false;
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -127,7 +132,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final position = await Geolocator.getCurrentPosition();
     if (!mounted) return;
     setState(() {
-      _locationController.text = "${position.latitude}, ${position.longitude}";
+      _gps = position;
+      _locationController.text = formatCoordinatesFriendly(
+        position.latitude,
+        position.longitude,
+      );
     });
   }
 
@@ -135,8 +144,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     if (_isSubmitting) return;
     if (!_formKey.currentState!.validate() || _selectedImage == null) {
       if (_selectedImage == null) {
+        setState(() => _missingPhoto = true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ambil foto terlebih dahulu.')),
+          const SnackBar(
+            content: Text('Ambil foto lokasi sebelum mengirim laporan.'),
+          ),
         );
       }
       return;
@@ -162,7 +174,15 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           .read(reportServiceProvider)
           .submitReport(
             userId: userId,
-            location: _locationController.text,
+            location:
+                _gps != null &&
+                    _locationController.text ==
+                        formatCoordinatesFriendly(
+                          _gps!.latitude,
+                          _gps!.longitude,
+                        )
+                ? '${_gps!.latitude}, ${_gps!.longitude}'
+                : _locationController.text,
             wasteType: _wasteType,
             amount: _amountController.text,
             imageUrl: imageUrl,
@@ -182,6 +202,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           _selectedImage = null;
           _amountController.clear();
           _locationController.clear();
+          _gps = null;
           _wasteType = 'Plastik';
           _requestId = const Uuid().v4();
         });
@@ -191,7 +212,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Laporan tersimpan di perangkat. Menunggu sinkronisasi; poin belum diberikan.',
+              'Laporan tersimpan di perangkat. Poin menunggu sinkronisasi dan validasi.',
             ),
           ),
         );
@@ -199,6 +220,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           _selectedImage = null;
           _amountController.clear();
           _locationController.clear();
+          _gps = null;
           _wasteType = 'Plastik';
           _requestId = const Uuid().v4();
         });
@@ -226,160 +248,121 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Lapor sampah')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // AI Cleanup Verification button
-              Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                child: GradientButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CleanupVerificationScreen(),
-                      ),
-                    );
-                  },
-                  child: const Wrap(
-                    alignment: WrapAlignment.center,
+      body: Form(
+        key: _formKey,
+        child: PageLayout(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                AppSurfaceCard(
+                  backgroundColor: context.semanticColors.surfaceTinted,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
                     children: [
-                      Icon(Icons.smart_toy, size: 20),
-                      SizedBox(width: 8),
-                      Text('Verifikasi Pembersihan dengan AI'),
+                      const SectionHeader(
+                        'Membersihkan lokasi ini?',
+                        subtitle:
+                            'Dokumentasikan kondisi sebelum dan sesudah untuk verifikasi.',
+                      ),
+                      TextButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CleanupVerificationScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.cleaning_services_outlined),
+                        label: const Text('Buka verifikasi pembersihan'),
+                      ),
                     ],
                   ),
                 ),
-              ),
-              const Text('Atau laporkan manual', textAlign: TextAlign.center),
-              const SizedBox(height: 20),
-              // Image Picker
-              InkWell(
-                onTap: _pickImage,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 200),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey[400]!),
+                PhotoCaptureCard(
+                  title: 'Foto lokasi sampah',
+                  hint: 'Sertakan kondisi sekitar agar lokasi mudah dikenali.',
+                  photo: _selectedImage?.bytes,
+                  onCamera: _isSubmitting ? null : _pickImage,
+                  onRemove: _isSubmitting
+                      ? null
+                      : () {
+                          _markChanged();
+                          setState(() => _selectedImage = null);
+                        },
+                ),
+                if (_missingPhoto)
+                  const InfoBanner(
+                    'Foto lokasi diperlukan.',
+                    tone: StatusTone.danger,
+                    icon: Icons.photo_camera_outlined,
                   ),
-                  child: _selectedImage != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.memory(
-                            _selectedImage!.bytes,
-                            fit: BoxFit.cover,
+                AppSurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      const SectionHeader('Jenis sampah dominan'),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final w in _wasteCategories)
+                            ChoiceChip(
+                              label: Text(w),
+                              selected: _wasteType == w,
+                              onSelected: _isSubmitting
+                                  ? null
+                                  : (_) {
+                                      _markChanged();
+                                      setState(() => _wasteType = w);
+                                    },
+                            ),
+                        ],
+                      ),
+                      TextFormField(
+                        controller: _amountController,
+                        readOnly: _isSubmitting,
+                        decoration: const InputDecoration(
+                          labelText: 'Perkiraan jumlah',
+                          hintText: 'Misalnya 2 kantong',
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Isi perkiraan jumlah.'
+                            : null,
+                      ),
+                      TextFormField(
+                        controller: _locationController,
+                        readOnly: _isSubmitting,
+                        decoration: InputDecoration(
+                          labelText: 'Lokasi',
+                          suffixIcon: IconButton(
+                            tooltip: 'Gunakan lokasi saat ini',
+                            onPressed: _isSubmitting
+                                ? null
+                                : _getCurrentLocation,
+                            icon: const Icon(Icons.my_location),
                           ),
-                        )
-                      : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.camera_alt,
-                              size: 48,
-                              color: Colors.grey,
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Ketuk untuk mengambil foto sampah',
-                              style: TextStyle(color: Colors.grey),
-                            ),
-                          ],
                         ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Jenis sampah Dropdown
-              DropdownButtonFormField<String>(
-                initialValue: _wasteType,
-                decoration: const InputDecoration(
-                  labelText: 'Jenis sampah',
-                  border: OutlineInputBorder(),
-                ),
-                items: _wasteCategories.map((type) {
-                  return DropdownMenuItem(value: type, child: Text(type));
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null && !_isSubmitting) {
-                    _markChanged();
-                    setState(() => _wasteType = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Perkiraan jumlah
-              TextFormField(
-                controller: _amountController,
-                readOnly: _isSubmitting,
-                decoration: const InputDecoration(
-                  labelText: 'Perkiraan jumlah',
-                  hintText: 'Contoh: 2 kantong sampah',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Isi perkiraan jumlah.'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-
-              // Lokasi
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _locationController,
-                      readOnly: _isSubmitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Lokasi',
-                        border: OutlineInputBorder(),
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Isi alamat atau gunakan lokasi saat ini.'
+                            : null,
                       ),
-                      validator: (value) => value == null || value.isEmpty
-                          ? 'Isi alamat atau gunakan lokasi saat ini.'
-                          : null,
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _getCurrentLocation,
-                    icon: const Icon(Icons.my_location),
-                    tooltip: 'Gunakan lokasi saat ini',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-
-              // Submit Button
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: AppColors.green700,
-                  foregroundColor: Colors.white,
                 ),
-                onPressed: _isSubmitting ? null : _submitReport,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Text(
-                        'Kirim laporan',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: StickyBottomActionBar(
+        child: BusyFilledButton(
+          'Kirim laporan',
+          busy: _isSubmitting,
+          icon: Icons.send_outlined,
+          onPressed: _submitReport,
         ),
       ),
     );

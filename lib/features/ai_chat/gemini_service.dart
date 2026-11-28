@@ -28,11 +28,13 @@ class ChatMessage {
     required this.isUser,
     DateTime? timestamp,
     this.imageBytes,
+    this.retryFor,
   }) : timestamp = timestamp ?? DateTime.now();
   final String text;
   final bool isUser;
   final DateTime timestamp;
   final Uint8List? imageBytes;
+  final ChatMessage? retryFor;
 }
 
 class ChatMessagesNotifier extends Notifier<List<ChatMessage>> {
@@ -40,6 +42,11 @@ class ChatMessagesNotifier extends Notifier<List<ChatMessage>> {
   List<ChatMessage> build() => [];
   void addMessage(ChatMessage message) =>
       state = [...state.takeLast(49), message];
+  void replaceMessage(ChatMessage previous, ChatMessage replacement) =>
+      state = [
+        for (final message in state)
+          identical(message, previous) ? replacement : message,
+      ];
   void clear() => state = [];
 }
 
@@ -141,21 +148,62 @@ class GeminiService {
     }
   }
 
-  Future<String> sendMessage(String message) async {
-    try {
-      final result = await _request('chat', prompt: message);
-      final text = result['text'];
-      if (text is String && text.trim().isNotEmpty) return text;
-    } catch (_) {
-      /* Safe, useful offline fallback without exposing credentials. */
+  Future<ChatMessage> replyTo(ChatMessage request) async {
+    final bytes = request.imageBytes;
+    if (bytes != null) {
+      final photo = XFile.fromData(
+        bytes,
+        name: 'sampah.jpg',
+        mimeType: 'image/jpeg',
+      );
+      final result = await scanAndSort(photo);
+      return ChatMessage(
+        text: _describePhoto(result),
+        isUser: false,
+        retryFor: result.isFallback ? request : null,
+      );
     }
-    return 'EcoBot belum terhubung. Panduan lokal: pisahkan organik, bahan daur ulang '
-        'yang bersih dan kering, serta B3. Gunakan tab Pilah AI untuk memilih kategori '
-        'secara manual. Jangan campur baterai atau bahan kimia dengan sampah biasa.';
+    try {
+      final result = await _request('chat', prompt: request.text);
+      final text = result['text'];
+      if (text is String && text.trim().isNotEmpty) {
+        return ChatMessage(text: text, isUser: false);
+      }
+    } catch (_) {
+      // The same sorting guide is available when the AI service is unreachable.
+    }
+    return ChatMessage(
+      text: _localGuide(request.text),
+      isUser: false,
+      retryFor: request,
+    );
   }
 
-  Future<String> analyzeImage(XFile imageFile, {String? prompt}) async {
-    final result = await scanAndSort(imageFile);
+  static String _localGuide(String message) {
+    final query = message.toLowerCase();
+    if (query.contains('jelantah')) {
+      return WasteStreamCategory.minyakJelantah.handlingInstruction;
+    }
+    if (query.contains('kompos')) {
+      return 'Mulai dengan sisa sayur dan daun kering. Potong kecil, campur, lalu aduk berkala agar udara masuk. Pisahkan plastik dan minyak.';
+    }
+    if (query.contains('kemasan')) {
+      return 'Kelompokkan kemasan berdasarkan bahan.\n\n**Botol plastik PET**\n${WasteStreamCategory.plastikPet.handlingInstruction}';
+    }
+    return 'Pisahkan sisa makanan, bahan daur ulang yang bersih dan kering, serta limbah B3. Buka Pilah AI untuk memilih kategori secara manual.';
+  }
+
+  Future<String> sendMessage(String message) async {
+    final reply = await replyTo(ChatMessage(text: message, isUser: true));
+    return reply.retryFor == null
+        ? reply.text
+        : 'EcoBot belum terhubung. ${reply.text}';
+  }
+
+  Future<String> analyzeImage(XFile imageFile, {String? prompt}) async =>
+      _describePhoto(await scanAndSort(imageFile));
+
+  static String _describePhoto(SmartSortScanResult result) {
     if (result.isFallback) return result.summaryTip;
     return '${result.items.map((i) => '${i.category.label}: ${i.sortingInstruction}').join('\n')}\n${result.summaryTip}';
   }

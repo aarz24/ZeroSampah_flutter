@@ -1,26 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../../core/config/env_config.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/widgets/page_layout.dart';
+import '../../core/constants/waste_taxonomy.dart';
+import '../../core/widgets/responsive_content_shell.dart';
+import '../../core/widgets/ui_kit.dart';
 import '../deposit/deposit_hub_screen.dart';
 import '../reports/report_service.dart';
 import 'drop_point_models.dart';
 import 'drop_point_service.dart';
+import 'widgets/atlas_directory.dart';
+import 'widgets/atlas_map.dart';
+import 'widgets/atlas_masthead.dart';
+import 'widgets/atlas_material_sheet.dart';
+import 'widgets/drop_point_detail_sheet.dart';
+import 'widgets/map_legend_bar.dart';
 
 final mapReportsProvider = reportsProvider;
 
 class MapsScreen extends ConsumerStatefulWidget {
   const MapsScreen({super.key});
+
   @override
   ConsumerState<MapsScreen> createState() => _MapsScreenState();
 }
 
 class _MapsScreenState extends ConsumerState<MapsScreen> {
   final _controller = MapController();
-  bool _bank = true, _processing = true, _reports = true, _tileError = false;
+  final _mapKey = GlobalKey();
+  bool _bank = true, _processing = true, _reports = true;
+  WasteStreamCategory? _material;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -30,8 +42,8 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
   LatLng? _location(String value) {
     final parts = value.split(',');
     if (parts.length != 2) return null;
-    final lat = double.tryParse(parts[0].trim()),
-        lng = double.tryParse(parts[1].trim());
+    final lat = double.tryParse(parts[0].trim());
+    final lng = double.tryParse(parts[1].trim());
     if (lat == null ||
         lng == null ||
         !lat.isFinite ||
@@ -43,249 +55,332 @@ class _MapsScreenState extends ConsumerState<MapsScreen> {
     return LatLng(lat, lng);
   }
 
-  void _details(DropPoint point) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              point.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            Text('${point.typeLabel} / ${point.openingHours}'),
-            Text(point.address),
-            if (point.isDemo)
-              Text(
-                point.sourceNote ??
-                    'Data simulasi; konfirmasi layanan dan jadwal sebelum datang.',
-              ),
-            const SizedBox(height: 12),
-            const Text(
-              'Jenis diterima dan harga per kg',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            for (final category in point.acceptedCategories)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  '${category.label}: ${formatRupiah(point.pricePerKg[category] ?? 0)} / ${point.pointsPerKg[category] ?? 0} poin',
-                ),
-              ),
-            if (point.phone != null) SelectableText('Kontak: ${point.phone}'),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  this.context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        DepositHubScreen(initialDropPointId: point.id),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.qr_code_2),
-              label: const Text('Setor ke sini'),
-            ),
-          ],
-        ),
+  void _refresh() {
+    ref.invalidate(dropPointsProvider);
+    ref.invalidate(currentLocationProvider);
+    ref.invalidate(reportsProvider);
+  }
+
+  void _chooseMaterial(List<DropPoint> points) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => AtlasMaterialSheet(
+        points: points,
+        selected: _material,
+        onSelected: (category) {
+          setState(() => _material = category);
+          Navigator.pop(sheet);
+        },
       ),
-    ),
-  );
-  @override
-  Widget build(BuildContext context) {
-    final points =
-        ref.watch(nearestDropPointsProvider).asData?.value ??
-        ref.watch(dropPointsProvider).asData?.value ??
-        const <DropPoint>[];
-    final position =
-        ref.watch(currentLocationProvider).asData?.value ??
-        kPurwokertoFallbackPosition;
-    final reports =
-        ref.watch(reportsProvider).asData?.value ?? const <Report>[];
-    final visible = points.where(
-      (p) => p.type == 'bank_sampah' ? _bank : _processing,
     );
-    final token = EnvConfig.mapboxAccessToken;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Peta drop-point'),
-        actions: [
-          IconButton(
-            tooltip: 'Perbarui peta dan lokasi',
-            onPressed: () {
-              ref.invalidate(dropPointsProvider);
-              ref.invalidate(currentLocationProvider);
-              ref.invalidate(reportsProvider);
-            },
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+  }
+
+  void _details(DropPoint point, int number) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheet) => DropPointDetailSheet(
+        point: point,
+        markerNumber: number,
+        preferredMaterial: _material,
+        onDeposit: () {
+          Navigator.pop(sheet);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => DepositHubScreen(initialDropPointId: point.id),
+            ),
+          );
+        },
       ),
-      body: PageLayout(
-        maxWidth: 1000,
-        children: [
-          Wrap(
-            spacing: 8,
+    );
+  }
+
+  void _reportDetails(Report report) {
+    final (status, tone) = switch (report.status) {
+      'validated' => ('Sudah divalidasi', StatusTone.success),
+      'rejected' => ('Laporan ditolak', StatusTone.danger),
+      _ => ('Menunggu validasi', StatusTone.warning),
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: AppSpacing.sheetPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.sm,
             children: [
-              FilterChip(
-                label: const Text('Bank sampah'),
-                selected: _bank,
-                onSelected: (v) => setState(() => _bank = v),
-              ),
-              FilterChip(
-                label: const Text('KSM / TPST / PDU'),
-                selected: _processing,
-                onSelected: (v) => setState(() => _processing = v),
-              ),
-              FilterChip(
-                label: const Text('Sampah liar'),
-                selected: _reports,
-                onSelected: (v) => setState(() => _reports = v),
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 300,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: FlutterMap(
-                mapController: _controller,
-                options: const MapOptions(
-                  initialCenter: kPurwokertoFallbackPosition,
-                  initialZoom: 12,
-                ),
+              Row(
                 children: [
-                  TileLayer(
-                    urlTemplate: token.isEmpty
-                        ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-                        : 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}?access_token=$token',
-                    fallbackUrl: token.isEmpty
-                        ? null
-                        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'id.zerosampah.mobile',
-                    maxNativeZoom: 19,
-                    errorTileCallback: (_, _, _) {
-                      if (!_tileError) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) setState(() => _tileError = true);
-                        });
-                      }
-                    },
+                  Icon(
+                    Icons.warning_rounded,
+                    color: sheet.semanticColors.danger,
                   ),
-                  MarkerLayer(
-                    markers: [
-                      for (final p in visible)
-                        Marker(
-                          point: LatLng(p.latitude, p.longitude),
-                          width: 48,
-                          height: 48,
-                          child: IconButton(
-                            tooltip: p.name,
-                            onPressed: () => _details(p),
-                            icon: Icon(
-                              p.type == 'bank_sampah'
-                                  ? Icons.savings
-                                  : Icons.recycling,
-                              color: p.type == 'bank_sampah'
-                                  ? AppColors.green700
-                                  : Colors.blue.shade700,
-                              size: 34,
-                            ),
-                          ),
-                        ),
-                      if (_reports)
-                        for (final r in reports)
-                          if (_location(r.location) != null)
-                            Marker(
-                              point: _location(r.location)!,
-                              width: 48,
-                              height: 48,
-                              child: IconButton(
-                                tooltip:
-                                    'Laporan ${r.wasteType}${r.isDemo ? ' simulasi' : ''}',
-                                onPressed: () => showDialog<void>(
-                                  context: context,
-                                  builder: (context) => AlertDialog(
-                                    title: Text(r.wasteType),
-                                    content: Text(
-                                      '${r.amount}\n${r.isDemo
-                                          ? 'Laporan simulasi'
-                                          : r.status == 'validated'
-                                          ? 'Sudah divalidasi'
-                                          : 'Menunggu validasi'}',
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(context),
-                                        child: const Text('Tutup'),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.location_on,
-                                  color: Colors.red,
-                                  size: 34,
-                                ),
-                              ),
-                            ),
-                    ],
-                  ),
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: ColoredBox(
-                      color: Colors.white,
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Text(
-                          token.isEmpty
-                              ? '\u00a9 OpenStreetMap contributors'
-                              : '\u00a9 Mapbox / \u00a9 OpenStreetMap contributors',
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                      ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      report.isDemo
+                          ? 'Laporan sampah liar · Simulasi'
+                          : 'Laporan sampah liar',
+                      style: Theme.of(sheet).textTheme.labelLarge,
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-          const Text(
-            '\u00a9 OpenStreetMap contributors / peta dasar memerlukan internet.',
-          ),
-          if (token.isNotEmpty) const Text('\u00a9 Mapbox'),
-          if (_tileError)
-            const Text(
-              'Peta dasar belum termuat. Daftar tujuan tetap dapat digunakan di bawah.',
-            ),
-          const SizedBox(height: 12),
-          const Text(
-            'Tujuan terdekat',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const Text(
-            'Jarak lurus menggunakan GPS yang tersedia, atau titik acuan kampus saat lokasi belum tersedia. Data simulasi perlu dikonfirmasi sebelum berkunjung.',
-          ),
-          for (final point in visible)
-            Card(
-              child: ListTile(
-                title: Text(point.name),
-                subtitle: Text(
-                  '${point.typeLabel} / ${point.distanceKmFrom(position.latitude, position.longitude).toStringAsFixed(1)} km\n${point.openingHours}${point.isDemo ? ' / Simulasi' : ''}',
+              Semantics(
+                headingLevel: 2,
+                child: Text(
+                  report.wasteType,
+                  style: Theme.of(sheet).textTheme.displaySmall!.copyWith(
+                    fontFamily: 'DM Serif Text',
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
-                onTap: () => _details(point),
-                trailing: const Icon(Icons.chevron_right),
               ),
+              StatusBadge(status, Icons.flag_outlined, tone: tone),
+              const Divider(),
+              LabelValueRow(
+                label: const Text('Perkiraan jumlah'),
+                value: Text(report.amount),
+              ),
+              LabelValueRow(
+                label: const Text('Koordinat'),
+                value: SelectableText(report.location),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nearest = ref.watch(nearestDropPointsProvider);
+    final position =
+        ref.watch(currentLocationProvider).asData?.value ??
+        kPurwokertoFallbackPosition;
+    final points =
+        nearest.asData?.value ??
+        (<DropPoint>[...?ref.watch(dropPointsProvider).asData?.value]..sort(
+          (a, b) => a
+              .distanceKmFrom(position.latitude, position.longitude)
+              .compareTo(
+                b.distanceKmFrom(position.latitude, position.longitude),
+              ),
+        ));
+    final reports =
+        ref.watch(reportsProvider).asData?.value ?? const <Report>[];
+    final numbers = {for (final (i, point) in points.indexed) point.id: i + 1};
+    final enabledPoints = points
+        .where((p) => p.type == 'bank_sampah' ? _bank : _processing)
+        .toList();
+    final visible = [
+      for (final point in enabledPoints)
+        if (_material == null || point.acceptedCategories.contains(_material))
+          point,
+    ];
+    final visibleReports = [
+      if (_reports)
+        for (final report in reports)
+          if (_location(report.location) case final LatLng coord)
+            (report, coord),
+    ];
+    final header = AtlasMasthead(
+      material: _material,
+      onChooseMaterial: enabledPoints.isEmpty && _material == null
+          ? null
+          : () => _chooseMaterial(enabledPoints),
+      simulated:
+          EnvConfig.isDemoMode ||
+          (points.isNotEmpty && points.every((p) => p.isDemo)),
+    );
+    final legend = MapLegendBar(
+      bank: _bank,
+      processing: _processing,
+      reports: _reports,
+      onBank: (v) => setState(() => _bank = v),
+      onProcessing: (v) => setState(() => _processing = v),
+      onReports: (v) => setState(() => _reports = v),
+    );
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 24;
+
+    Widget? state;
+    if (points.isEmpty && nearest.isLoading) {
+      state = const SkeletonCardList();
+    } else if (points.isEmpty && nearest.hasError) {
+      state = AppErrorView('Tujuan belum dapat dimuat.', onRetry: _refresh);
+    } else if (points.isEmpty) {
+      state = const AppEmptyView(
+        'Belum ada tujuan setoran',
+        'Lokasi akan muncul di sini saat tersedia.',
+        icon: Icons.place_outlined,
+      );
+    } else if (visible.isEmpty) {
+      state = AppEmptyView(
+        'Tidak ada tujuan yang cocok',
+        _material != null && enabledPoints.isNotEmpty
+            ? 'Belum ada lokasi di pilihan ini yang menerima ${_material!.label}.'
+            : 'Pilih bank sampah atau tempat pengolahan untuk melihat tujuan setoran.',
+        icon: Icons.layers_outlined,
+        action: TextButton(
+          onPressed: () => setState(() {
+            _bank = true;
+            _processing = true;
+            _material = null;
+          }),
+          child: const Text('Reset filter'),
+        ),
+      );
+    }
+
+    final directory = <Widget>[
+      SliverToBoxAdapter(
+        child: AtlasDirectoryHeader(
+          count: visible.length,
+          referenceLocation: position == kPurwokertoFallbackPosition,
+          onRefresh: _refresh,
+        ),
+      ),
+      if (state != null) SliverToBoxAdapter(child: state),
+      SliverList.builder(
+        itemCount: visible.length,
+        itemBuilder: (_, index) {
+          final point = visible[index];
+          final number = numbers[point.id]!;
+          return AtlasDestinationRow(
+            point: point,
+            number: number,
+            material: _material,
+            distance: formatDistance(
+              point.distanceKmFrom(position.latitude, position.longitude),
             ),
-          if (points.isEmpty) const Text('Sedang memuat daftar tujuan...'),
-        ],
+            onTap: () {
+              if (_mapKey.currentContext != null) {
+                _controller.move(LatLng(point.latitude, point.longitude), 15);
+              }
+              _details(point, number);
+            },
+          );
+        },
+      ),
+    ];
+
+    return Scaffold(
+      appBar: ModalRoute.of(context)?.impliesAppBarDismissal == true
+          ? AppBar(toolbarHeight: kMinInteractiveDimension)
+          : null,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final spread =
+                bounds.maxWidth >= (largeText ? 1150 : 870) &&
+                bounds.maxHeight >= 510;
+            AtlasMap map(double height) => AtlasMap(
+              key: _mapKey,
+              controller: _controller,
+              height: height,
+              position: position,
+              destinationFilter: (
+                bank: _bank,
+                processing: _processing,
+                material: _material,
+              ),
+              points: visible,
+              numbers: numbers,
+              reports: visibleReports,
+              onPoint: (point) => _details(point, numbers[point.id]!),
+              onReport: _reportDetails,
+              legend: legend,
+            );
+            const padding = EdgeInsets.symmetric(horizontal: AppSpacing.md);
+            return ResponsiveContentShell(
+              maxWidth: spread ? 1180 : 720,
+              child: spread
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        header,
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.xl,
+                              AppSpacing.lg,
+                              AppSpacing.xl,
+                              0,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: LayoutBuilder(
+                                    builder: (context, pane) {
+                                      // Reserve a row each for sources and filters.
+                                      // Keep the pane scrollable if enlarged text wraps.
+                                      const footer =
+                                          2 * kMinInteractiveDimension + 1;
+                                      return SingleChildScrollView(
+                                        padding: const EdgeInsets.only(
+                                          bottom: AppSpacing.md,
+                                        ),
+                                        child: map(
+                                          (pane.maxHeight -
+                                                  footer -
+                                                  AppSpacing.md)
+                                              .clamp(282.0, 560.0),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.xxl),
+                                Expanded(
+                                  flex: 2,
+                                  child: CustomScrollView(slivers: directory),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : CustomScrollView(
+                      slivers: [
+                        SliverToBoxAdapter(child: header),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                            AppSpacing.md,
+                            0,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: map(
+                              largeText || bounds.maxWidth < 360 ? 282 : 304,
+                            ),
+                          ),
+                        ),
+                        SliverPadding(
+                          padding: padding,
+                          sliver: SliverMainAxisGroup(slivers: directory),
+                        ),
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: AppSpacing.xl),
+                        ),
+                      ],
+                    ),
+            );
+          },
+        ),
       ),
     );
   }

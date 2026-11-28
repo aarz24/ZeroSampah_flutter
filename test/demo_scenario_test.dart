@@ -176,6 +176,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Buku tabungan simulasi'), findsOneWidget);
+      expect(find.text(UserProfile.demo.communityName!), findsOneWidget);
+      expect(find.text('185 poin'), findsOneWidget);
+      expect(find.text('1 tiket'), findsOneWidget);
       await tester.ensureVisible(find.text('Coba demo tanpa internet'));
       await tester.tap(find.text('Coba demo tanpa internet'));
       await tester.pumpAndSettle();

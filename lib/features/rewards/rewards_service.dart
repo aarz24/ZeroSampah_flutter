@@ -18,7 +18,7 @@ final rewardsCatalogProvider = FutureProvider<List<Reward>>((ref) async {
       id: row['id'] as String,
       title: row['title'] as String,
       pointsCost: (row['points_cost'] as num).toInt(),
-      description: info?.description ?? 'Hadiah simulasi MVP',
+      description: info?.description ?? 'Hadiah simulasi',
       category: info?.category ?? RewardCategory.eco,
       emoji: info?.emoji ?? '?',
       partner: info?.partner,

@@ -1,417 +1,329 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'gemini_service.dart';
 import '../../core/utils/image_optimizer.dart';
+import '../../core/widgets/ui_kit.dart';
+import '../../core/widgets/responsive_content_shell.dart';
+import 'gemini_service.dart';
+import 'widgets/chat_composer_bar.dart';
+import 'widgets/chat_markdown_text.dart';
+import 'widgets/chat_typing_indicator.dart';
 
 class AiChatScreen extends ConsumerStatefulWidget {
   const AiChatScreen({super.key});
-
   @override
   ConsumerState<AiChatScreen> createState() => _AiChatScreenState();
 }
 
 class _AiChatScreenState extends ConsumerState<AiChatScreen> {
-  final _messageController = TextEditingController();
-  final _scrollController = ScrollController();
-  bool _isLoading = false;
-
-  static const _quickActions = [
-    {
-      'icon': Icons.search,
-      'label': 'Identifikasi Sampah',
-      'prompt':
-          'Bagaimana cara mengidentifikasi jenis-jenis sampah dengan benar?',
-    },
-    {
-      'icon': Icons.recycling,
-      'label': 'Tips Daur Ulang',
-      'prompt': 'Berikan tips praktis mendaur ulang sampah di rumah',
-    },
-    {
-      'icon': Icons.eco,
-      'label': 'Dampak Lingkungan',
-      'prompt':
-          'Jelaskan dampak sampah terhadap lingkungan dan cara mengatasinya',
-    },
-    {
-      'icon': Icons.compost,
-      'label': 'Buat Kompos',
-      'prompt': 'Bagaimana cara membuat kompos dari sampah dapur?',
-    },
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  bool _busy = false;
+  bool _showPrompts = true;
+  double _keyboardInset = 0;
+  static final _welcome =
+      'Halo! Saya **EcoBot**. Tanyakan cara memilah sampah rumah tangga atau kirim foto kemasannya.';
+  static const _prompts = [
+    (Icons.oil_barrel_outlined, 'Cara olah minyak jelantah'),
+    (Icons.compost_outlined, 'Tips kompos di rumah'),
+    (Icons.recycling_rounded, 'Cara memilah kemasan'),
   ];
-
+  void _greet() => ref
+      .read(chatMessagesProvider.notifier)
+      .addMessage(ChatMessage(text: _welcome, isUser: false));
   @override
   void initState() {
     super.initState();
-    // Add welcome message if empty
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final messages = ref.read(chatMessagesProvider);
-      if (messages.isEmpty) {
-        ref
-            .read(chatMessagesProvider.notifier)
-            .addMessage(
-              ChatMessage(
-                text:
-                    'Halo! 👋 Saya **EcoBot**, asisten AI pengelolaan sampah.\n\n'
-                    'Saya bisa membantu kamu:\n'
-                    '🔍 Mengidentifikasi jenis sampah\n'
-                    '♻️ Tips daur ulang\n'
-                    '🌱 Edukasi lingkungan\n'
-                    '📸 Analisis foto sampah\n\n'
-                    'Tanya apa saja atau kirim foto sampah untuk dianalisis!',
-                isUser: false,
-              ),
-            );
+      if (mounted && ref.read(chatMessagesProvider).isEmpty) _greet();
+    });
+  }
+
+  void _latest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final end = _scroll.position.maxScrollExtent;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(end);
+      } else {
+        _scroll.animateTo(
+          end,
+          duration: AppMotion.normal,
+          curve: AppMotion.curve,
+        );
       }
     });
   }
 
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      Future.delayed(const Duration(milliseconds: 100), () {
-        if (!mounted || !_scrollController.hasClients) return;
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    if (inset > _keyboardInset) _latest();
+    _keyboardInset = inset;
+  }
+
+  Future<void> _send(
+    String text, {
+    ImageSource? source,
+    ChatMessage? failedReply,
+    bool fromInput = false,
+  }) async {
+    if (_busy ||
+        (text.trim().isEmpty && source == null && failedReply == null)) {
+      return;
     }
-  }
-
-  Future<void> _sendMessage(String text) async {
-    if (text.trim().isEmpty) return;
-
-    final notifier = ref.read(chatMessagesProvider.notifier);
-    notifier.addMessage(ChatMessage(text: text, isUser: true));
-    _messageController.clear();
-    _scrollToBottom();
-
-    setState(() => _isLoading = true);
-
-    final gemini = ref.read(geminiServiceProvider);
-    final response = await gemini.sendMessage(text);
-
-    if (!mounted) return;
-    notifier.addMessage(ChatMessage(text: response, isUser: false));
-    setState(() => _isLoading = false);
-    _scrollToBottom();
-  }
-
-  Future<void> _sendImage() async {
-    CapturedPhotoMeta? image;
+    setState(() => _busy = true);
     try {
-      image = await ImageOptimizer.pickAndOptimizeImage(
-        source: ImageSource.camera,
-      );
+      CapturedPhotoMeta? image;
+      if (source != null) {
+        image = await ImageOptimizer.pickAndOptimizeImage(source: source);
+        if (image == null || !mounted) return;
+      }
+      final chat = ref.read(chatMessagesProvider.notifier);
+      setState(() => _showPrompts = false);
+      final request =
+          failedReply?.retryFor ??
+          ChatMessage(
+            text: image == null ? text.trim() : 'Foto sampah',
+            isUser: true,
+            imageBytes: image?.bytes,
+          );
+      if (failedReply == null) chat.addMessage(request);
+      if (fromInput) _input.clear();
+      _latest();
+      final reply = await ref.read(geminiServiceProvider).replyTo(request);
+      if (!mounted) return;
+      if (failedReply == null) {
+        chat.addMessage(reply);
+      } else {
+        chat.replaceMessage(failedReply, reply);
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Foto belum dapat dibuka. Coba ambil ulang.'),
+            content: Text('Pesan belum selesai diproses. Coba lagi.'),
           ),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        _latest();
+      }
     }
-    if (image == null || !mounted) return;
+  }
 
-    final notifier = ref.read(chatMessagesProvider.notifier);
-    notifier.addMessage(
-      ChatMessage(
-        text: '📸 Menganalisis gambar sampah...',
-        isUser: true,
-        imageBytes: image.bytes,
+  Future<void> _choosePhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final s in ImageSource.values)
+              ListTile(
+                leading: Icon(
+                  s == ImageSource.camera
+                      ? Icons.photo_camera_outlined
+                      : Icons.photo_library_outlined,
+                ),
+                title: Text(s == ImageSource.camera ? 'Kamera' : 'Galeri'),
+                onTap: () => Navigator.pop(context, s),
+              ),
+          ],
+        ),
       ),
     );
-    _scrollToBottom();
-
-    setState(() => _isLoading = true);
-
-    final gemini = ref.read(geminiServiceProvider);
-    final response = await gemini.analyzeImage(image.file);
-
-    if (!mounted) return;
-    notifier.addMessage(ChatMessage(text: response, isUser: false));
-    setState(() => _isLoading = false);
-    _scrollToBottom();
+    if (source != null && mounted) await _send('', source: source);
   }
 
   @override
   Widget build(BuildContext context) {
     final messages = ref.watch(chatMessagesProvider);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
+          spacing: 8,
           children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: Colors.white,
-              child: Text('🤖', style: TextStyle(fontSize: 18)),
-            ),
-            SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'EcoBot',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                Text('Asisten AI Sampah', style: TextStyle(fontSize: 11)),
-              ],
+            const BrandLogo(size: 32),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('EcoBot'),
+                  if (MediaQuery.textScalerOf(context).scale(16) < 24)
+                    Text(
+                      'Asisten pilah sampah',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outline),
             tooltip: 'Hapus percakapan',
-            onPressed: () {
-              ref.read(chatMessagesProvider.notifier).clear();
-              // Re-add welcome message
-              ref
-                  .read(chatMessagesProvider.notifier)
-                  .addMessage(
-                    ChatMessage(
-                      text:
-                          'Halo! 👋 Saya **EcoBot**, asisten AI pengelolaan sampah.\n\n'
-                          'Tanya apa saja atau kirim foto sampah!',
-                      isUser: false,
-                    ),
-                  );
-            },
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _busy
+                ? null
+                : () async {
+                    final ok = await showAppConfirmDialog(
+                      context,
+                      title: 'Hapus percakapan?',
+                      message:
+                          'Semua pesan dan foto dalam percakapan ini akan dihapus.',
+                      confirm: 'Hapus',
+                      destructive: true,
+                    );
+                    if (ok && mounted) {
+                      ref.read(chatMessagesProvider.notifier).clear();
+                      setState(() => _showPrompts = true);
+                      _greet();
+                    }
+                  },
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Quick actions
-          if (messages.length <= 1)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              height: 56,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _quickActions.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final action = _quickActions[index];
-                  return ActionChip(
-                    avatar: Icon(action['icon'] as IconData, size: 18),
-                    label: Text(
-                      action['label'] as String,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    onPressed: () => _sendMessage(action['prompt'] as String),
-                    backgroundColor: colorScheme.secondaryContainer,
-                  );
-                },
-              ),
-            ),
-
-          // Messages
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: messages.length + (_isLoading ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == messages.length && _isLoading) {
-                  return _buildTypingIndicator(colorScheme);
-                }
-                return _buildMessageBubble(messages[index], colorScheme);
-              },
-            ),
-          ),
-
-          // Input
-          Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, -2),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.only(
-              left: 12,
-              right: 8,
-              top: 8,
-              bottom: 8 + MediaQuery.of(context).padding.bottom,
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: Icon(
-                    Icons.camera_alt_outlined,
-                    color: colorScheme.primary,
-                  ),
-                  tooltip: 'Foto sampah',
-                  onPressed: _isLoading ? null : _sendImage,
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _messageController,
-                    decoration: InputDecoration(
-                      hintText: 'Tanya tentang sampah...',
-                      filled: true,
-                      fillColor: colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.5,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      isDense: true,
-                    ),
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: _isLoading ? null : _sendMessage,
-                    enabled: !_isLoading,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton.filled(
-                  icon: const Icon(Icons.send_rounded, size: 20),
-                  onPressed: _isLoading
-                      ? null
-                      : () => _sendMessage(_messageController.text),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMessageBubble(ChatMessage message, ColorScheme colorScheme) {
-    final isUser = message.isUser;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: isUser
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!isUser) ...[
-            const CircleAvatar(
-              radius: 14,
-              child: Text('🤖', style: TextStyle(fontSize: 14)),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: isUser
-                    ? colorScheme.primary
-                    : colorScheme.secondaryContainer,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(isUser ? 16 : 4),
-                  bottomRight: Radius.circular(isUser ? 4 : 16),
+      body: SafeArea(
+        child: ResponsiveContentShell(
+          maxWidth: 720,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView.builder(
+                  controller: _scroll,
+                  padding: AppSpacing.cardPadding,
+                  itemCount: messages.length + (_busy ? 1 : 0),
+                  itemBuilder: (_, i) => i < messages.length
+                      ? _Bubble(
+                          messages[i],
+                          onRetry: _busy
+                              ? null
+                              : () => _send('', failedReply: messages[i]),
+                        )
+                      : const ChatTypingIndicator(),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (message.imageBytes != null) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.memory(
-                        message.imageBytes!,
-                        height: 150,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                  ],
-                  Text(
-                    message.text,
-                    style: TextStyle(
-                      color: isUser
-                          ? colorScheme.onPrimary
-                          : colorScheme.onSecondaryContainer,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (isUser) const SizedBox(width: 20),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTypingIndicator(ColorScheme colorScheme) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            radius: 14,
-            child: Text('🤖', style: TextStyle(fontSize: 14)),
-          ),
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: colorScheme.secondaryContainer,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-                bottomRight: Radius.circular(16),
-                bottomLeft: Radius.circular(4),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colorScheme.onSecondaryContainer,
+              if (_showPrompts)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      for (final (icon, prompt) in _prompts)
+                        ActionChip(
+                          avatar: Icon(icon, size: 16),
+                          label: Text(prompt),
+                          onPressed: _busy ? null : () => _send(prompt),
+                        ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  'EcoBot sedang mengetik...',
-                  style: TextStyle(
-                    color: colorScheme.onSecondaryContainer,
-                    fontSize: 13,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
-            ),
+              ChatComposerBar(
+                input: _input,
+                busy: _busy,
+                suggestionsVisible: _showPrompts,
+                onSuggestions: () =>
+                    setState(() => _showPrompts = !_showPrompts),
+                onAttach: _choosePhoto,
+                onSend: (text) => _send(text, fromInput: true),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   @override
   void dispose() {
-    _messageController.dispose();
-    _scrollController.dispose();
+    _input.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.message, {required this.onRetry});
+  final ChatMessage message;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context),
+        c = context.semanticColors,
+        own = message.isUser;
+    final ink = own ? t.colorScheme.onPrimary : c.textPrimary;
+    final time = TimeOfDay.fromDateTime(message.timestamp).format(context);
+    return Align(
+      alignment: own ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: (MediaQuery.sizeOf(context).width * .82).clamp(0.0, 520.0),
+        ),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: AppSpacing.cardPadding,
+        decoration: BoxDecoration(
+          color: own ? t.colorScheme.primary : c.surfaceCard,
+          border: Border.all(
+            color: own ? t.colorScheme.primary : c.borderSubtle,
+          ),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(own ? 16 : 3),
+            bottomRight: Radius.circular(own ? 3 : 16),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 5,
+          children: [
+            if (message.retryFor != null)
+              StatusBadge(
+                message.retryFor!.imageBytes == null
+                    ? 'Panduan offline'
+                    : 'Foto belum dianalisis',
+                Icons.cloud_off_outlined,
+                tone: message.retryFor!.imageBytes == null
+                    ? StatusTone.warning
+                    : StatusTone.danger,
+              ),
+            if (message.imageBytes != null)
+              ClipRRect(
+                borderRadius: AppRadius.circular(8),
+                child: Image.memory(
+                  message.imageBytes!,
+                  height: 140,
+                  semanticLabel: 'Foto lampiran',
+                ),
+              ),
+            if (own)
+              Text(
+                message.text,
+                style: t.textTheme.bodyMedium!.copyWith(color: ink),
+              )
+            else
+              ChatMarkdownText(message.text),
+            if (message.retryFor != null)
+              TextButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Coba kirim ulang'),
+              ),
+            Text(
+              time,
+              style: t.textTheme.labelSmall!.copyWith(
+                color: own ? ink : c.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -5,15 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/env_config.dart';
 import 'offline_queue_service.dart';
+import '../widgets/ui_kit.dart';
 
 /// Keep one instance mounted in Home so pending writes retry after app resume.
-class OfflineQueueBanner extends ConsumerStatefulWidget {
-  const OfflineQueueBanner({super.key});
+class OfflineSyncDriver extends ConsumerStatefulWidget {
+  const OfflineSyncDriver({super.key, required this.child});
+  final Widget child;
   @override
-  ConsumerState<OfflineQueueBanner> createState() => _OfflineQueueBannerState();
+  ConsumerState<OfflineSyncDriver> createState() => _OfflineSyncDriverState();
 }
 
-class _OfflineQueueBannerState extends ConsumerState<OfflineQueueBanner>
+class _OfflineSyncDriverState extends ConsumerState<OfflineSyncDriver>
     with WidgetsBindingObserver {
   Timer? _retryTimer;
 
@@ -23,7 +25,7 @@ class _OfflineQueueBannerState extends ConsumerState<OfflineQueueBanner>
     WidgetsBinding.instance.addObserver(this);
     if (!EnvConfig.isDemoMode) {
       _retryTimer = Timer.periodic(
-        const Duration(seconds: 30),
+        const Duration(seconds: 20),
         (_) => _retry(),
       );
       WidgetsBinding.instance.addPostFrameCallback((_) => _retry());
@@ -56,42 +58,63 @@ class _OfflineQueueBannerState extends ConsumerState<OfflineQueueBanner>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.child;
+}
+
+class OfflineQueueBanner extends ConsumerWidget {
+  const OfflineQueueBanner({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final queue = ref.watch(offlineQueueProvider);
-    final demo = EnvConfig.isDemoMode;
-    if (!demo && queue.pendingSyncCount == 0 && queue.error == null) {
-      return const SizedBox.shrink();
-    }
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              demo
-                  ? 'Mode Demo Lokal — data simulasi'
-                  : '${queue.pendingSyncCount} aksi menunggu sinkronisasi',
-            ),
-            if (!demo && queue.error != null) Text(queue.error!),
-            if (!demo && queue.pendingSyncCount > 0)
-              TextButton.icon(
-                onPressed: queue.isSyncing
-                    ? null
-                    : () => ref
-                          .read(offlineQueueProvider.notifier)
-                          .retrySyncAll(),
-                icon: const Icon(Icons.sync),
-                label: Text(queue.isSyncing ? 'Menyinkronkan…' : 'Sinkronkan'),
+    ref.listen(offlineQueueProvider, (prev, next) {
+      if (!EnvConfig.isDemoMode &&
+          (prev?.pendingSyncCount ?? 0) > 0 &&
+          next.pendingSyncCount == 0 &&
+          next.error == null &&
+          next.syncRevision > (prev?.syncRevision ?? 0)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Semua data tertunda berhasil disinkronkan'),
+          ),
+        );
+      }
+    });
+    final visible =
+        !EnvConfig.isDemoMode &&
+        (queue.pendingSyncCount > 0 || queue.error != null);
+    return AnimatedSize(
+      duration: AppMotion.effectiveDuration(context, AppMotion.fast),
+      child: !visible
+          ? const SizedBox.shrink()
+          : SafeArea(
+              bottom: false,
+              child: Semantics(
+                liveRegion: true,
+                child: InfoBanner(
+                  queue.error != null
+                      ? 'Sinkronisasi belum berhasil. Data masih tersimpan di perangkat.'
+                      : '${queue.pendingSyncCount} data menunggu koneksi',
+                  tone: queue.error != null
+                      ? StatusTone.danger
+                      : StatusTone.warning,
+                  icon: Icons.cloud_upload_outlined,
+                  action: TextButton(
+                    onPressed: queue.isSyncing
+                        ? null
+                        : () => ref
+                              .read(offlineQueueProvider.notifier)
+                              .retrySyncAll(),
+                    child: Text(
+                      queue.isSyncing
+                          ? 'Menyinkronkan…'
+                          : queue.error != null
+                          ? 'Coba lagi'
+                          : 'Sinkronkan',
+                    ),
+                  ),
+                ),
               ),
-          ],
-        ),
-      ),
+            ),
     );
   }
 }
