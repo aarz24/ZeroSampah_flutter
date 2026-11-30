@@ -65,10 +65,9 @@ Future<ProviderScope> initializeApp() async {
       DemoEntryApp(
         authenticatedAppBuilder: publishableKey.isEmpty
             ? null
-            : () => _buildClerkApplication(
-                publishableKey,
-                null,
-                ClerkSupabaseAuthHelper(),
+            : () => _LazyLiveAccountApp(
+                publishableKey: publishableKey,
+                preferences: preferences,
               ),
       ),
     );
@@ -114,6 +113,100 @@ Future<ProviderScope> initializeApp() async {
     _buildClerkApplication(publishableKey, supabaseClient, authHelper),
     client: supabaseClient,
   );
+}
+
+final _sharedLiveAuthHelper = ClerkSupabaseAuthHelper();
+Future<SupabaseClient?>? _sharedLiveSupabaseFuture;
+
+Future<SupabaseClient?> _ensureLiveSupabaseClient() {
+  if (EnvConfig.supabaseUrl.isEmpty || EnvConfig.supabaseAnonKey.isEmpty) {
+    return Future.value(null);
+  }
+  return _sharedLiveSupabaseFuture ??= () async {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      // Not initialized yet; initialize once with the shared Clerk auth helper.
+    }
+    try {
+      final supabase = await Supabase.initialize(
+        url: EnvConfig.supabaseUrl,
+        publishableKey: EnvConfig.supabaseAnonKey,
+        accessToken: ScanRequestTiming.enabled
+            ? () => ScanRequestTiming.readToken(
+                _sharedLiveAuthHelper.accessToken,
+              )
+            : _sharedLiveAuthHelper.accessToken,
+        authOptions: const FlutterAuthClientOptions(
+          autoRefreshToken: false,
+          persistSession: false,
+          detectSessionInUri: false,
+        ),
+        debug: false,
+      );
+      return supabase.client;
+    } catch (_) {
+      _sharedLiveSupabaseFuture = null;
+      if (kDebugMode) {
+        debugPrint('Supabase live belum tersedia; menggunakan mode lokal.');
+      }
+      return null;
+    }
+  }();
+}
+
+/// Lazily initializes the live Supabase client only when the user explicitly
+/// enters "Masuk ke akun saya" from the demo launcher, so offline cold start
+/// stays zero-network while signed-in accounts can call live AI Edge Functions.
+class _LazyLiveAccountApp extends StatefulWidget {
+  const _LazyLiveAccountApp({
+    required this.publishableKey,
+    this.preferences,
+  });
+
+  final String publishableKey;
+  final SharedPreferences? preferences;
+
+  @override
+  State<_LazyLiveAccountApp> createState() => _LazyLiveAccountAppState();
+}
+
+class _LazyLiveAccountAppState extends State<_LazyLiveAccountApp> {
+  late final Future<SupabaseClient?> _clientFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _clientFuture = _ensureLiveSupabaseClient();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<SupabaseClient?>(
+      future: _clientFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final client = snapshot.data;
+        return ProviderScope(
+          overrides: [
+            liveAccountSessionProvider.overrideWithValue(client != null),
+            initializedSupabaseClientProvider.overrideWithValue(client),
+            if (widget.preferences != null)
+              accessibilitySettingsProvider.overrideWith(
+                () => AccessibilitySettingsNotifier(widget.preferences),
+              ),
+          ],
+          child: _buildClerkApplication(
+            widget.publishableKey,
+            client,
+            _sharedLiveAuthHelper,
+          ),
+        );
+      },
+    );
+  }
 }
 
 Widget _buildClerkApplication(

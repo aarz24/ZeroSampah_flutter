@@ -14,9 +14,14 @@ final initializedSupabaseClientProvider = Provider<SupabaseClient?>(
   (ref) => null,
 );
 
+/// True only inside an explicitly opened live Clerk session launched from
+/// DemoEntryApp ("Masuk ke akun saya"), keeping offline demo routes isolated.
+final liveAccountSessionProvider = Provider<bool>((ref) => false);
+
 /// A null client selects the local/demo repositories without touching a singleton.
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
-  if (EnvConfig.isDemoMode ||
+  final liveSession = ref.watch(liveAccountSessionProvider);
+  if ((!liveSession && EnvConfig.isDemoMode) ||
       EnvConfig.supabaseUrl.isEmpty ||
       EnvConfig.supabaseAnonKey.isEmpty) {
     return null;

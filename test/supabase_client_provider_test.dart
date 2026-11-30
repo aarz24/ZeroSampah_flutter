@@ -65,6 +65,27 @@ void main() {
         expect(initialized.read(supabaseClientProvider), same(client));
       },
     );
+
+    test(
+      'explicit live account session enables Supabase client even in demo-capable builds',
+      () async {
+        dotenv.loadFromString(
+          envString:
+              'SUPABASE_URL=https://example.supabase.co\n'
+              'SUPABASE_ANON_KEY=sb_publishable_test\nDEMO_MODE=true',
+        );
+        final client = _client();
+        final container = ProviderContainer(
+          overrides: [
+            liveAccountSessionProvider.overrideWithValue(true),
+            initializedSupabaseClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(client.dispose);
+        addTearDown(container.dispose);
+        expect(container.read(supabaseClientProvider), same(client));
+      },
+    );
   });
 
   group('Clerk JWT and profile bridge', () {

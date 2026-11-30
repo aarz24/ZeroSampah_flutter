@@ -116,7 +116,10 @@ class GeminiService {
         'Kamu EcoBot, bantu pemilahan dan pengurangan sampah dalam Bahasa Indonesia. '
             'Jangan mengklaim telah memverifikasi foto atau memberi poin. ${prompt ?? ''}',
     };
-    final model = GenerativeModel(model: 'gemini-flash-latest', apiKey: apiKey);
+    final model = GenerativeModel(
+      model: 'gemini-3.5-flash-lite',
+      apiKey: apiKey,
+    );
     final response = await model
         .generateContent([
           Content.multi([

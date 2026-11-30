@@ -9,6 +9,7 @@ import '../../core/utils/image_optimizer.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../core/config/env_config.dart';
 import '../../core/services/points_ledger_service.dart';
+import '../../core/supabase/supabase_client_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../ai_chat/gemini_service.dart';
 import '../reports/report_service.dart';
@@ -214,6 +215,38 @@ class _CleanupVerificationScreenState
     }
   }
 
+  void _applySimulatedDetection() {
+    setState(() {
+      _detectionResult = WasteDetectionResult(
+        wasteDetected: true,
+        wasteTypes: const ['Botol Plastik PET', 'Kemasan Plastik'],
+        category: 'Simulasi deteksi lokal',
+        estimatedAmount: '1,20 kg (simulasi)',
+        confidence: 88,
+        description:
+            'Deteksi simulasi lokal saat AI server tidak aktif. Lanjutkan pembersihan lalu ambil foto sesudah.',
+        suggestedAction:
+            'Pilah sampah plastik bersih ke wadah daur ulang lalu dokumentasikan area setelah dibersihkan.',
+      );
+    });
+  }
+
+  void _applySimulatedVerification() {
+    setState(() {
+      _verificationResult = CleanupVerificationResult(
+        sameLocation: true,
+        locationConfidence: 86,
+        wasteRemoved: true,
+        cleanupScore: 88,
+        removedWasteTypes: _detectionResult?.wasteTypes.isNotEmpty == true
+            ? _detectionResult!.wasteTypes
+            : const ['Botol Plastik PET', 'Kemasan Plastik'],
+        summary:
+            'Verifikasi simulasi lokal (mode demo tanpa server AI). Bukti foto sebelum-sesudah, GPS, dan waktu tetap dicatat.',
+      );
+    });
+  }
+
   // ── Navigation ─────────────────────────────────────────────────
 
   void _nextStep() {
@@ -244,6 +277,8 @@ class _CleanupVerificationScreenState
     final detection = _detectionResult,
         result = _verificationResult,
         evidence = _evidence;
+    final demoOfflineAi =
+        EnvConfig.isDemoMode && ref.watch(supabaseClientProvider) == null;
     final gps = _beforeImage?.gpsPosition;
     final canProceed = switch (_currentStep) {
       0 => _canProceedFromStep0,
@@ -348,6 +383,14 @@ class _CleanupVerificationScreenState
                     Text(
                       'Sampah terangkat • ${result.removedWasteTypes.join(", ")}',
                     ),
+                  if (_currentStep == 2 &&
+                      demoOfflineAi &&
+                      result.cleanupScore == 0)
+                    OutlinedButton.icon(
+                      onPressed: _applySimulatedVerification,
+                      icon: const Icon(Icons.auto_fix_high_outlined, size: 18),
+                      label: const Text('Gunakan verifikasi simulasi'),
+                    ),
                 ],
               ),
             ),
@@ -378,6 +421,14 @@ class _CleanupVerificationScreenState
                     ),
                   if (detection.suggestedAction.isNotEmpty)
                     Text(detection.suggestedAction),
+                  if (_currentStep == 0 &&
+                      !detection.wasteDetected &&
+                      demoOfflineAi)
+                    OutlinedButton.icon(
+                      onPressed: _applySimulatedDetection,
+                      icon: const Icon(Icons.auto_fix_high_outlined, size: 18),
+                      label: const Text('Gunakan deteksi simulasi'),
+                    ),
                 ],
               ),
             ),
