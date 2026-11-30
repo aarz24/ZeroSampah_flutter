@@ -347,9 +347,10 @@ class _Masthead extends StatelessWidget {
       children: [
         Expanded(
           child: wordmarkOnly
-              ? Text(
-                  'ZeroSampah',
-                  style: Theme.of(context).textTheme.titleLarge,
+              ? const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: BrandWordmark(size: 18),
                 )
               : const BrandLogo(wordmark: true, size: 32),
         ),

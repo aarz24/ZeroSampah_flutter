@@ -81,9 +81,17 @@ class _WeeklyChallengeBannerState extends ConsumerState<WeeklyChallengeBanner> {
           style: text.bodySmall!.copyWith(color: colors.textMuted),
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (challenges.isEmpty) const Text('Belum ada tantangan minggu ini.'),
+        if (challenges.isEmpty)
+          Text(
+            'Belum ada tantangan minggu ini.',
+            style: text.bodyMedium!.copyWith(color: colors.textMuted),
+          ),
         for (final challenge in challenges) ...[
-          Divider(height: 1, color: colors.borderSubtle),
+          Divider(
+            height: 1,
+            thickness: colors.borderWidth,
+            color: colors.borderSubtle,
+          ),
           Semantics(
             container: true,
             child: _ChallengeRow(
@@ -93,6 +101,12 @@ class _WeeklyChallengeBannerState extends ConsumerState<WeeklyChallengeBanner> {
             ),
           ),
         ],
+        if (challenges.isNotEmpty)
+          Divider(
+            height: 1,
+            thickness: colors.borderWidth,
+            color: colors.borderSubtle,
+          ),
       ],
     );
   }
@@ -120,59 +134,66 @@ class _ChallengeRow extends StatelessWidget {
       'community' => 'setoran QR terverifikasi',
       _ => '',
     };
+    final icon = switch (challenge.id) {
+      'food' => Icons.restaurant_outlined,
+      'packaging' => Icons.recycling_rounded,
+      'community' => Icons.groups_outlined,
+      _ => Icons.flag_outlined,
+    };
     final progress =
         '${_number(challenge.progress)} dari ${_number(challenge.target)}';
     final completion = challenge.target > 0
         ? (challenge.progress / challenge.target).clamp(0.0, 1.0)
         : 0.0;
-    final title = Text(challenge.title, style: text.titleSmall);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.xs,
-        children: [
-          if (challenge.eligible || challenge.claimed)
-            title
-          else
-            LabelValueRow(
-              label: title,
-              value: Text(
-                '+$bonus',
-                style: tabularNumbers(
-                  text.labelMedium!,
-                ).copyWith(color: colors.onRewardGoldContainer),
+    final done = challenge.eligible || challenge.claimed;
+    final title = Text(
+      challenge.title,
+      style: text.titleMedium!.copyWith(fontWeight: FontWeight.w700),
+    );
+    // Finished rows state the bonus on the claim button or the claimed note.
+    final reward = done
+        ? null
+        : StatusBadge('+$bonus', Icons.toll_outlined, tone: StatusTone.gold);
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.xs,
+      children: [
+        if (unit.isEmpty) Text(challenge.description, style: text.bodySmall),
+        Text(
+          unit.isEmpty ? progress : '$progress $unit',
+          style: tabularNumbers(
+            text.bodySmall!,
+          ).copyWith(color: colors.textMuted),
+        ),
+        if (challenge.claimed)
+          Row(
+            spacing: AppSpacing.xs,
+            children: [
+              Icon(
+                Icons.check_circle_outline_rounded,
+                size: 17,
+                color: colors.onSuccessContainer,
               ),
-            ),
-          if (unit.isEmpty) Text(challenge.description, style: text.bodySmall),
-          Text(
-            unit.isEmpty ? progress : '$progress $unit',
-            style: tabularNumbers(
-              text.bodySmall!,
-            ).copyWith(color: colors.textMuted),
-          ),
-          if (challenge.claimed)
-            Row(
-              spacing: AppSpacing.xs,
-              children: [
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 17,
-                  color: colors.onSuccessContainer,
-                ),
-                Expanded(
-                  child: Text(
-                    'Bonus sudah diklaim · $bonus',
-                    style: text.labelMedium!.copyWith(
-                      color: colors.onSuccessContainer,
-                    ),
+              Expanded(
+                child: Text(
+                  'Bonus sudah diklaim · $bonus',
+                  style: text.labelMedium!.copyWith(
+                    color: colors.onSuccessContainer,
                   ),
                 ),
-              ],
-            )
-          else if (challenge.eligible)
-            Align(
-              alignment: Alignment.centerLeft,
+              ),
+            ],
+          )
+        else if (challenge.eligible)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButtonTheme(
+              // The claim shares the forest ink of the page's primary action.
+              data: FilledButtonThemeData(
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.onSuccessContainer,
+                ).merge(FilledButtonTheme.of(context).style),
+              ),
               child: BusyFilledButton(
                 'Klaim +$bonus',
                 busy: busy,
@@ -180,19 +201,69 @@ class _ChallengeRow extends StatelessWidget {
                 icon: Icons.redeem_outlined,
                 onPressed: onClaim,
               ),
-            )
-          else
-            ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: completion,
-                minHeight: 4,
-                color: colors.onSuccessContainer,
-                backgroundColor: colors.borderSubtle,
-                borderRadius: AppRadius.circular(AppRadius.pill),
-                stopIndicatorRadius: 0,
-              ),
             ),
-        ],
+          )
+        else
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: completion,
+              minHeight: 6,
+              color: colors.onSuccessContainer,
+              backgroundColor: colors.isHighContrast
+                  ? colors.surfaceTinted
+                  : colors.borderSubtle,
+              borderRadius: AppRadius.circular(AppRadius.pill),
+              stopIndicatorRadius: 0,
+            ),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          final narrow = bounds.maxWidth / scale < 300;
+          final stamp = IconStamp(
+            done ? Icons.emoji_events_outlined : icon,
+            color: done
+                ? colors.onRewardGoldContainer
+                : colors.onSuccessContainer,
+            background: done
+                ? colors.rewardGoldContainer
+                : colors.surfaceTinted,
+          );
+          final header = reward == null
+              ? title
+              : narrow
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.xxs,
+                  children: [title, reward],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Expanded(child: title),
+                    reward,
+                  ],
+                );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.sm,
+            children: [
+              if (scale < 1.5) stamp,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.xs,
+                  children: [header, details],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

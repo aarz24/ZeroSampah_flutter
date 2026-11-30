@@ -12,9 +12,14 @@ import '../../core/widgets/ui_kit.dart';
 import '../deposit/deposit_hub_screen.dart';
 import '../deposit/deposit_models.dart';
 import '../deposit/deposit_service.dart';
+import '../deposit/widgets/deposit_material_picker.dart';
 import '../maps/drop_point_service.dart';
 import '../tour/widgets/help_action_button.dart';
+import 'widgets/counter_palette.dart';
+import 'widgets/operator_queue_row.dart';
 import 'widgets/qr_scanner_viewfinder.dart';
+import 'widgets/scan_counter_card.dart';
+import 'widgets/weigh_in_panels.dart';
 
 class OperatorScanScreen extends ConsumerStatefulWidget {
   const OperatorScanScreen({super.key});
@@ -72,17 +77,87 @@ class _OperatorScanScreenState extends ConsumerState<OperatorScanScreen> {
     }
   }
 
+  void _openCamera() {
+    _camera ??= MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+    setState(() => _scanning = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(userProfileProvider);
-    final pending = ref
-        .watch(depositsProvider)
-        .where(
-          (t) =>
-              t.effectiveStatus() == DepositStatus.pending &&
-              (EnvConfig.isDemoMode ||
-                  t.dropPointId == profile.managedDropPointId),
-        );
+    final clock = ref.watch(depositClockProvider);
+    final now = clock();
+    bool atCounter(DepositTicket t) =>
+        EnvConfig.isDemoMode || t.dropPointId == profile.managedDropPointId;
+    final tickets = ref.watch(depositsProvider).where(atCounter);
+    // First come, first weighed.
+    final pending =
+        tickets
+            .where((t) => t.effectiveStatus(now) == DepositStatus.pending)
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final local = now.toLocal();
+    final weighedToday = tickets.where((t) {
+      final at = t.verifiedAt?.toLocal();
+      return t.status == DepositStatus.verified &&
+          at != null &&
+          at.year == local.year &&
+          at.month == local.month &&
+          at.day == local.day;
+    }).length;
+    final scanner = _scanning && _camera != null
+        ? QrScannerViewfinder(
+            controller: _camera!,
+            onCode: _lookup,
+            onClose: () async {
+              await _camera?.stop();
+              if (mounted) setState(() => _scanning = false);
+            },
+          )
+        : ScanCounterCard(
+            counterName: profile.managedDropPointName,
+            waiting: pending.length,
+            incomingKg: pending.fold(
+              0,
+              (sum, t) => sum + t.totalEstimatedWeightKg,
+            ),
+            weighedToday: weighedToday,
+            onOpenCamera: _busy ? null : _openCamera,
+          );
+    final manual = _ManualCodeEntry(
+      controller: _manual,
+      busy: _busy,
+      onSubmit: _lookup,
+    );
+    final error = _error == null
+        ? null
+        : InfoBanner(
+            _error!,
+            tone: StatusTone.danger,
+            icon: Icons.error_outline,
+          );
+    final queue = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: [
+        _QueueHeading(count: pending.length),
+        if (pending.isEmpty)
+          const AppEmptyView(
+            'Antrean kosong',
+            'Pindai QR warga untuk memulai penimbangan.',
+            icon: Icons.scale_outlined,
+          )
+        else
+          for (final t in pending)
+            OperatorQueueRow(
+              key: ValueKey(t.id),
+              ticket: t,
+              now: clock,
+              onWeigh: _busy ? null : () => _lookup(t.qrToken),
+            ),
+      ],
+    );
+    Future<void> refresh() => ref.read(depositsProvider.notifier).refresh();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Scan setoran'),
@@ -90,104 +165,182 @@ class _OperatorScanScreenState extends ConsumerState<OperatorScanScreen> {
           const HelpActionButton(),
           IconButton(
             tooltip: 'Perbarui tiket',
-            onPressed: _busy
-                ? null
-                : () => ref.read(depositsProvider.notifier).refresh(),
+            onPressed: _busy ? null : refresh,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: PageLayout(
-        onRefresh: () => ref.read(depositsProvider.notifier).refresh(),
-        children: [
-          if (_scanning)
-            QrScannerViewfinder(
-              controller: _camera!,
-              onCode: _lookup,
-              onClose: () async {
-                await _camera?.stop();
-                if (mounted) setState(() => _scanning = false);
-              },
-            )
-          else
-            HeroSummaryCard(
-              eyebrow: 'Penimbangan',
-              title: 'Pindai tiket warga',
-              subtitle:
-                  'Arahkan kamera ke QR setoran sebelum menimbang sampah.',
-              footer: SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          _camera ??= MobileScannerController(
-                            formats: const [BarcodeFormat.qrCode],
-                          );
-                          setState(() => _scanning = true);
-                        },
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Buka kamera pemindai'),
-                ),
+      body: LayoutBuilder(
+        builder: (context, bounds) {
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          if (bounds.maxWidth >= 920 && scale <= 1.5) {
+            return PageLayout(
+              maxWidth: 1104,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.xxl,
               ),
-            ),
-          AppSurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
+              onRefresh: refresh,
               children: [
-                const SectionHeader('Masukkan kode manual'),
-                TextField(
-                  controller: _manual,
-                  minLines: 1,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Kode QR',
-                    hintText: 'ZSDEP…',
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.xl,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.md,
+                        children: [scanner, manual, ?error],
+                      ),
+                    ),
+                    Expanded(flex: 6, child: queue),
+                  ],
                 ),
-                ValueListenableBuilder(
-                  valueListenable: _manual,
-                  builder: (_, value, _) => BusyFilledButton(
-                    'Periksa kode',
-                    outlined: true,
-                    busy: _busy,
-                    icon: Icons.search,
-                    onPressed: value.text.trim().isEmpty
-                        ? null
-                        : () => _lookup(value.text),
+              ],
+            );
+          }
+          return PageLayout(
+            onRefresh: refresh,
+            children: [scanner, manual, ?error, queue],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ManualCodeEntry extends StatelessWidget {
+  const _ManualCodeEntry({
+    required this.controller,
+    required this.busy,
+    required this.onSubmit,
+  });
+
+  final TextEditingController controller;
+  final bool busy;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: colors.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.circular(AppRadius.sm),
+        side: BorderSide(color: colors.borderSubtle, width: colors.borderWidth),
+      ),
+      child: Padding(
+        padding: AppSpacing.cardPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              spacing: AppSpacing.sm,
+              children: [
+                if (MediaQuery.textScalerOf(context).scale(16) < 24)
+                  IconStamp(
+                    Icons.keyboard_outlined,
+                    color: colors.onSuccessContainer,
+                    background: colors.surfaceTinted,
+                  ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Masukkan kode manual',
+                          style: counterSerif(
+                            context,
+                            21,
+                            colors.onSuccessContainer,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Untuk QR yang rusak atau layar ponsel warga yang redup.',
+                        style: text.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-          if (_error != null)
-            InfoBanner(
-              _error!,
-              tone: StatusTone.danger,
-              icon: Icons.error_outline,
-            ),
-          SectionHeader(
-            'Menunggu penimbangan',
-            subtitle: '${pending.length} tiket',
-          ),
-          if (pending.isEmpty)
-            const AppEmptyView(
-              'Antrean kosong',
-              'Pindai QR warga untuk memulai penimbangan.',
-              icon: Icons.scale_outlined,
-            ),
-          for (final t in pending)
-            AppSurfaceCard(
-              onTap: _busy ? null : () => _lookup(t.qrToken),
-              child: WasteRow(
-                icon: Icons.receipt_long_outlined,
-                title: t.userName,
-                subtitle:
-                    '${t.dropPointName} • ${formatKg(t.totalEstimatedWeightKg)}',
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Kode QR',
+                hintText: 'ZSDEP…',
               ),
             ),
-        ],
+            const SizedBox(height: AppSpacing.xs),
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (_, value, _) => BusyFilledButton(
+                'Periksa kode',
+                outlined: true,
+                busy: busy,
+                icon: Icons.search,
+                onPressed: value.text.trim().isEmpty
+                    ? null
+                    : () => onSubmit(value.text),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QueueHeading extends StatelessWidget {
+  const _QueueHeading({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    return Semantics(
+      header: true,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: colors.borderSubtle,
+              width: colors.borderWidth,
+            ),
+          ),
+        ),
+        padding: const EdgeInsets.only(
+          top: AppSpacing.xs,
+          bottom: AppSpacing.xs,
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.xs,
+          runSpacing: 2,
+          children: [
+            Text(
+              'Menunggu penimbangan',
+              style: counterSerif(context, 22, colors.onSuccessContainer),
+            ),
+            Text(
+              '$count tiket',
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium!.copyWith(color: colors.textMuted),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -213,10 +366,14 @@ class _WeightVerificationScreenState
     super.initState();
     for (final item in widget.ticket.items) {
       _weights[item.category] = TextEditingController(
-        text: item.estimatedWeightKg.toString(),
+        text: _kg(item.estimatedWeightKg),
       );
     }
   }
+
+  // The form shows the Indonesian decimal comma; both separators parse.
+  static String _kg(double value) =>
+      value.toStringAsFixed(2).replaceAll('.', ',');
 
   @override
   void dispose() {
@@ -286,151 +443,93 @@ class _WeightVerificationScreenState
       weights,
       allowLocalRates: EnvConfig.isDemoMode,
     );
+    String rate(WasteStreamCategory category) {
+      final price = point?.pricePerKg[category];
+      if (price == null) return 'Tarif belum tersedia';
+      final reward = point?.pointsPerKg[category] ?? 0;
+      return '${formatRupiah(price)}/kg · $reward poin/kg';
+    }
+
+    final addable = point == null
+        ? const <WasteStreamCategory>[]
+        : point.acceptedCategories.where((c) => !_weights.containsKey(c));
     return Scaffold(
       appBar: AppBar(title: const Text('Timbang & verifikasi')),
       body: Form(
         key: _form,
         child: PageLayout(
           children: [
-            AppSurfaceCard(
-              backgroundColor: context.semanticColors.surfaceTinted,
-              child: WasteRow(
-                icon: Icons.receipt_long_outlined,
-                title: widget.ticket.userName,
-                subtitle: widget.ticket.dropPointName,
-              ),
-            ),
-            const SectionHeader(
+            WeighTicketHeader(ticket: widget.ticket),
+            const CounterHeading(
               'Berat timbangan',
-              subtitle:
-                  'Sesuaikan perkiraan warga dengan hasil timbang aktual.',
+              note: 'Sesuaikan perkiraan warga dengan hasil timbang aktual.',
             ),
             Column(
-              spacing: 8,
+              spacing: AppSpacing.sm,
               children: [
                 for (final e in _weights.entries)
-                  InfoCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 8,
-                      children: [
-                        WasteCategoryBadge(e.key),
-                        TextFormField(
-                          controller: e.value,
-                          enabled: !_busy,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            labelText: 'Berat aktual',
-                            suffixText: 'kg',
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          validator: validateWeightKg,
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final step in [.5, 1.0])
-                              OutlinedButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(
-                                        () => e.value.text =
-                                            ((double.tryParse(
-                                                          e.value.text
-                                                              .replaceAll(
-                                                                ',',
-                                                                '.',
-                                                              ),
-                                                        ) ??
-                                                        0) +
-                                                    step)
-                                                .toStringAsFixed(2),
-                                      ),
-                                child: Text(
-                                  '+${step.toStringAsFixed(1).replaceAll(".", ",")} kg',
-                                ),
-                              ),
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() => e.value.text = ''),
-                              child: const Text('Reset'),
-                            ),
-                            if (_weights.length > 1)
-                              IconButton(
-                                tooltip: 'Hapus ${e.key.label}',
-                                onPressed: _busy
-                                    ? null
-                                    : () {
-                                        final old = _weights.remove(e.key);
-                                        Future.delayed(
-                                          const Duration(milliseconds: 400),
-                                          () => old?.dispose(),
-                                        );
-                                        setState(() {});
-                                      },
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                          ],
-                        ),
-                      ],
+                  WeighItemCard(
+                    key: ValueKey(e.key),
+                    category: e.key,
+                    controller: e.value,
+                    rate: rate(e.key),
+                    estimateKg: widget.ticket.items
+                        .where((i) => i.category == e.key)
+                        .firstOrNull
+                        ?.estimatedWeightKg,
+                    busy: _busy,
+                    onChanged: () => setState(() {}),
+                    onStep: (step) => setState(
+                      () => e.value.text = _kg(
+                        (double.tryParse(e.value.text.replaceAll(',', '.')) ??
+                                0) +
+                            step,
+                      ),
                     ),
+                    onReset: () => setState(() => e.value.text = ''),
+                    onRemove: _weights.length > 1
+                        ? () {
+                            final old = _weights.remove(e.key);
+                            Future.delayed(
+                              const Duration(milliseconds: 400),
+                              () => old?.dispose(),
+                            );
+                            setState(() {});
+                          }
+                        : null,
                   ),
               ],
             ),
-            if (point != null &&
-                point.acceptedCategories.any((c) => !_weights.containsKey(c)))
-              const SectionHeader('Tambah kategori'),
-            if (point != null)
+            if (addable.isNotEmpty) ...[
+              const CounterHeading(
+                'Tambah kategori',
+                note: 'Untuk bahan yang ikut dibawa tetapi belum ada di tiket.',
+              ),
               Wrap(
-                spacing: 8,
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
                 children: [
-                  for (final c in point.acceptedCategories.where(
-                    (c) => !_weights.containsKey(c),
-                  ))
+                  for (final c in addable)
                     ActionChip(
-                      avatar: Icon(c.icon, size: 18, color: c.color),
+                      avatar: DepositMaterialImage(c, size: 24),
                       label: Text(c.label),
                       onPressed: _busy
                           ? null
                           : () => setState(
                               () => _weights[c] = TextEditingController(
-                                text: '0.5',
+                                text: _kg(.5),
                               ),
                             ),
                     ),
                 ],
               ),
+            ],
             if (quote != null && weights.length == _weights.length) ...[
-              const SectionHeader('Ringkasan untuk warga'),
-              ResponsiveMetricGrid(
-                children: [
-                  StatTile(
-                    'Total berat',
-                    formatKg(quote.weightKg),
-                    Icons.scale_outlined,
-                  ),
-                  StatTile(
-                    'Saldo warga',
-                    formatRupiah(quote.rupiah),
-                    Icons.savings_outlined,
-                  ),
-                  StatTile(
-                    'Poin warga',
-                    formatPoints(quote.points),
-                    Icons.stars_outlined,
-                    tone: StatusTone.gold,
-                  ),
-                  StatTile(
-                    'Estimasi CO₂e',
-                    formatKg(quote.co2eKg),
-                    Icons.eco_outlined,
-                    tone: StatusTone.info,
-                  ),
-                ],
+              const CounterHeading(
+                'Ringkasan untuk warga',
+                note: 'Saldo dan poin dikirim setelah kamu mengonfirmasi.',
               ),
+              WeighReceipt(quote: quote),
             ] else
               InfoBanner(
                 point == null || quote == null
@@ -438,9 +537,7 @@ class _WeightVerificationScreenState
                     : 'Isi berat aktual pada setiap kategori.',
                 tone: StatusTone.warning,
               ),
-            PhotoCaptureCard(
-              title: 'Bukti timbangan',
-              hint: 'Foto opsional. Pastikan angka timbangan terlihat jelas.',
+            WeighPhotoPanel(
               photo: _photo?.bytes,
               onRemove: _busy ? null : () => setState(() => _photo = null),
               onCamera: _busy

@@ -87,7 +87,7 @@ class _ImpactTrendChartState extends State<ImpactTrendChart> {
                 Text('Total setoran Banyumas', style: text.titleSmall),
                 Text(
                   formatKg(city.totalKg),
-                  style: tabularNumbers(text.displaySmall!),
+                  style: _serifFigure(text, colors.onSuccessContainer),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 LabelValueRow(
@@ -155,6 +155,17 @@ class _ImpactTrendChartState extends State<ImpactTrendChart> {
     );
   }
 }
+
+// Headline weights share the passbook serif used for figures across Beranda.
+TextStyle _serifFigure(TextTheme text, Color color) =>
+    tabularNumbers(text.displaySmall!).copyWith(
+      fontFamily: 'DM Serif Text',
+      fontSize: 34,
+      fontWeight: FontWeight.w400,
+      letterSpacing: -.5,
+      height: 1.1,
+      color: color,
+    );
 
 typedef _Week = ({String label, double base, double recycled});
 
@@ -234,9 +245,7 @@ class _WeeklyTrend extends StatelessWidget {
             children: [
               TextSpan(
                 text: formatKg(latest.total),
-                style: tabularNumbers(
-                  text.displaySmall!,
-                ).copyWith(color: colors.onSuccessContainer),
+                style: _serifFigure(text, colors.onSuccessContainer),
               ),
               TextSpan(text: ' minggu ini', style: text.bodyMedium),
             ],

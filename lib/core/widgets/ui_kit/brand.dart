@@ -2,61 +2,292 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 
+/// The ZeroSampah mark on its forest tile, optionally with the wordmark.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 34, this.wordmark = false});
   final double size;
   final bool wordmark;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final mark = DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.primary,
-        gradient: context.semanticColors.isHighContrast
-            ? null
-            : AppColors.brandGradient,
         boxShadow: size >= 40 ? AppShadows.hero(context) : null,
-        borderRadius: BorderRadius.circular(size * .31),
+        borderRadius: BorderRadius.circular(size * BrandMarkPainter.tileRadius),
       ),
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(painter: _SeedMark(scheme.onPrimary)),
+        child: CustomPaint(
+          painter: BrandMarkPainter(
+            gradient: !context.semanticColors.isHighContrast,
+          ),
+        ),
       ),
     );
     if (!wordmark) return ExcludeSemantics(child: mark);
-    return Wrap(
-      spacing: 9,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        mark,
-        Text('ZeroSampah', style: Theme.of(context).textTheme.titleLarge),
-      ],
+    // A lockup keeps one line: enlarged text shrinks the name to fit instead
+    // of breaking it under the mark.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final name = BrandWordmark(size: size * .78);
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: mark),
+            SizedBox(width: size * .3),
+            if (constraints.hasBoundedWidth)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: name,
+                ),
+              )
+            else
+              name,
+          ],
+        );
+      },
     );
   }
 }
 
-class _SeedMark extends CustomPainter {
-  const _SeedMark(this.ink);
-  final Color ink;
+/// "ZeroSampah" set in the serif of the app's headings.
+class BrandWordmark extends StatelessWidget {
+  const BrandWordmark({super.key, this.size = 22});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Text(
+    'ZeroSampah',
+    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+      fontFamily: 'DM Serif Text',
+      fontSize: size,
+      fontWeight: FontWeight.w400,
+      letterSpacing: -.3,
+      height: 1.1,
+      color: context.semanticColors.onSuccessContainer,
+    ),
+  );
+}
+
+enum BrandMarkFrame { none, square, rounded, circle }
+
+/// Paints the ZeroSampah mark: a serif zero struck through by a leaf, in
+/// cream and gold on forest. The leaf is cut out of the zero with a narrow
+/// gap so the two shapes stay apart at launcher sizes.
+///
+/// The same painter renders the in-app logo and every platform icon
+/// (see `tool/generate_app_icons_test.dart`).
+class BrandMarkPainter extends CustomPainter {
+  const BrandMarkPainter({
+    this.frame = BrandMarkFrame.rounded,
+    this.cornerRadius = tileRadius,
+    this.inset = 0,
+    this.glyphScale = 1,
+    this.gradient = true,
+    this.glyph = true,
+    this.monochrome,
+    this.shadow = false,
+  });
+
+  /// Corner radius of the in-app tile as a fraction of its side.
+  static const tileRadius = .26;
+
+  /// The background shape. [BrandMarkFrame.none] paints the glyph alone.
+  final BrandMarkFrame frame;
+
+  /// Corner radius of [BrandMarkFrame.rounded] as a fraction of the frame.
+  final double cornerRadius;
+
+  /// Empty margin around the frame as a fraction of the canvas side.
+  final double inset;
+
+  /// Size of the 100-unit design box relative to the frame.
+  final double glyphScale;
+
+  /// A lit forest gradient, or flat forest for high contrast.
+  final bool gradient;
+
+  /// False paints only the background, as for an adaptive icon layer.
+  final bool glyph;
+
+  /// Paints the glyph alone in this single ink, as for themed icons.
+  final Color? monochrome;
+
+  /// A soft drop shadow under the frame, as macOS icons have.
+  final bool shadow;
+
+  static final _geometry = _MarkGeometry();
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 40, size.height / 40);
-    final paint = Paint()..color = ink;
-    canvas.drawPath(
-      Path()
-        ..moveTo(9, 27)
-        ..quadraticBezierTo(8, 9, 30, 8)
-        ..quadraticBezierTo(32, 25, 17, 28)
-        ..quadraticBezierTo(23, 18, 27, 13)
-        ..quadraticBezierTo(17, 18, 12, 30)
-        ..close(),
-      paint,
+    final side = size.shortestSide;
+    canvas.save();
+    canvas.translate((size.width - side) / 2, (size.height - side) / 2);
+    final area = Offset.zero & Size.square(side);
+    final framed = area.deflate(side * inset);
+    if (frame != BrandMarkFrame.none && monochrome == null) {
+      final outline = switch (frame) {
+        BrandMarkFrame.square => Path()..addRect(framed),
+        BrandMarkFrame.circle => Path()..addOval(framed),
+        _ =>
+          Path()..addRRect(
+            RRect.fromRectAndRadius(
+              framed,
+              Radius.circular(framed.width * cornerRadius),
+            ),
+          ),
+      };
+      if (shadow) {
+        canvas.drawPath(
+          outline.shift(Offset(0, framed.width * .012)),
+          Paint()
+            ..color = const Color(0x4D000000)
+            ..maskFilter = MaskFilter.blur(
+              BlurStyle.normal,
+              framed.width * .012,
+            ),
+        );
+      }
+      final paint = Paint()..color = AppColors.brandForest;
+      if (gradient) paint.shader = AppColors.markGradient.createShader(framed);
+      canvas.drawPath(outline, paint);
+    }
+    if (glyph) {
+      final box = framed.width * glyphScale;
+      canvas.translate(
+        framed.left + (framed.width - box) / 2,
+        framed.top + (framed.height - box) / 2,
+      );
+      canvas.scale(box / 100);
+      _paintGlyph(canvas);
+    }
+    canvas.restore();
+  }
+
+  void _paintGlyph(Canvas canvas) {
+    final g = _geometry;
+    const box = Rect.fromLTWH(0, 0, 100, 100);
+    final ink = monochrome;
+    final cut = Paint()
+      ..blendMode = BlendMode.dstOut
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    Paint stem(Color color) => Paint()
+      ..color = color
+      ..strokeWidth = _MarkGeometry.stemWidth
+      ..strokeCap = StrokeCap.round;
+
+    // The zero, with the leaf and its stem cut out of it.
+    canvas.saveLayer(box, Paint());
+    canvas.drawPath(g.zero, Paint()..color = ink ?? AppColors.brandCream);
+    canvas.drawPath(g.leaf, Paint()..blendMode = BlendMode.dstOut);
+    canvas.drawPath(g.leaf, cut..strokeWidth = 2 * _MarkGeometry.gap);
+    canvas.drawLine(
+      _MarkGeometry.stemStart,
+      _MarkGeometry.stemEnd,
+      cut..strokeWidth = _MarkGeometry.stemWidth + 2 * _MarkGeometry.gap,
     );
-    canvas.drawCircle(const Offset(28, 29), 2, paint);
+    canvas.restore();
+
+    if (ink != null) {
+      // One ink: the midrib is cut through the leaf instead of drawn on it.
+      canvas.saveLayer(box, Paint());
+      canvas.drawLine(
+        _MarkGeometry.stemStart,
+        _MarkGeometry.stemEnd,
+        stem(ink),
+      );
+      canvas.drawPath(g.leaf, Paint()..color = ink);
+      canvas.drawPath(g.rib, cut..strokeWidth = 1.6);
+      canvas.restore();
+      return;
+    }
+    canvas.drawLine(
+      _MarkGeometry.stemStart,
+      _MarkGeometry.stemEnd,
+      stem(AppColors.brandGoldDeep),
+    );
+    // The lit half fills the whole leaf first so no seam shows at the midrib.
+    canvas.drawPath(g.leaf, Paint()..color = AppColors.brandGold);
+    canvas.drawPath(g.shade, Paint()..color = AppColors.brandGoldDeep);
+    canvas.drawPath(
+      g.rib,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _MarkGeometry.ribWidth
+        ..strokeCap = StrokeCap.round
+        ..color = AppColors.brandForest.withValues(alpha: .55),
+    );
   }
 
   @override
-  bool shouldRepaint(_SeedMark old) => ink != old.ink;
+  bool shouldRepaint(BrandMarkPainter old) =>
+      frame != old.frame ||
+      cornerRadius != old.cornerRadius ||
+      inset != old.inset ||
+      glyphScale != old.glyphScale ||
+      gradient != old.gradient ||
+      glyph != old.glyph ||
+      monochrome != old.monochrome ||
+      shadow != old.shadow;
+}
+
+/// Outlines of the mark in a 100 × 100 design box.
+class _MarkGeometry {
+  _MarkGeometry() {
+    final outer = _superellipse(23, 31, 2.15);
+    final inner = _superellipse(11.5, 25.6, 2.4);
+    zero = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addPolygon(outer, true)
+      ..addPolygon(inner, true);
+
+    // A lanceolate leaf along a slightly bowed spine from base to tip.
+    const base = stemStart, tip = Offset(75, 21);
+    const width = 18.0, bend = 3.4, fullness = .62, asymmetry = .12;
+    const steps = 120;
+    final span = tip - base;
+    final along = span / span.distance;
+    final normal = Offset(-along.dy, along.dx);
+    final lit = <Offset>[], shaded = <Offset>[], spine = <Offset>[];
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final centre = base + span * t + normal * (4 * bend * t * (1 - t));
+      final swell = math.max(0.0, math.sin(math.pi * math.pow(t, fullness)));
+      final half = width / 2 * math.pow(swell, 1.1);
+      shaded.add(centre + normal * (half * (1 + asymmetry)));
+      lit.add(centre - normal * (half * (1 - asymmetry)));
+      spine.add(centre);
+    }
+    leaf = Path()..addPolygon([...shaded, ...lit.reversed], true);
+    shade = Path()..addPolygon([...shaded, ...spine.reversed], true);
+    // The midrib stops short of the base and well short of the tip.
+    rib = Path()
+      ..addPolygon(spine.sublist(steps ~/ 30, steps * 9 ~/ 10 + 1), false);
+  }
+
+  static const stemStart = Offset(33, 72);
+  static const stemEnd = Offset(25.5, 81);
+  static const stemWidth = 3.2;
+  static const ribWidth = 1.1;
+
+  /// Clearance between the leaf and the zero.
+  static const gap = 3.0;
+
+  late final Path zero, leaf, shade, rib;
+
+  static List<Offset> _superellipse(double a, double b, double n) {
+    const steps = 360;
+    double bulge(double v) => v.sign * math.pow(v.abs(), 2 / n).toDouble();
+    return [
+      for (var i = 0; i < steps; i++)
+        Offset(
+          50 + a * bulge(math.cos(2 * math.pi * i / steps)),
+          50 + b * bulge(math.sin(2 * math.pi * i / steps)),
+        ),
+    ];
+  }
 }
 
 /// A two-ink botanical print clipped to the edge of the card.

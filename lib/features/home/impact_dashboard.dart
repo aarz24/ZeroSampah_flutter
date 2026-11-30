@@ -19,9 +19,11 @@ import '../events/event_detail_screen.dart';
 import '../events/event_model.dart';
 import '../events/event_service.dart';
 import '../events/events_screen.dart';
+import '../events/widgets/agenda_event.dart';
 import '../maps/maps_screen.dart';
 import '../reports/report_screen.dart';
 import '../reports/report_service.dart';
+import '../rewards/rewards_screen.dart';
 import '../tour/widgets/help_action_button.dart';
 import 'user_stats_service.dart';
 import 'widgets/dashboard_quick_actions.dart';
@@ -113,6 +115,8 @@ class ImpactDashboard extends ConsumerWidget {
           HomeDepositSummary(
             stats: s,
             onMethodology: () => _methodology(context, s),
+            onSavings: () => tab(2, const DepositHubScreen()),
+            onPoints: () => _open(context, const RewardsScreen()),
           ),
           if (s.isFallback)
             const InfoBanner(
@@ -128,6 +132,7 @@ class ImpactDashboard extends ConsumerWidget {
         if (featured != null)
           HomeDepositTicket(
             ticket: featured,
+            now: ref.watch(depositClockProvider),
             onOpen: () async {
               final createAnother = await Navigator.of(context).push<bool>(
                 MaterialPageRoute(
@@ -162,6 +167,7 @@ class ImpactDashboard extends ConsumerWidget {
     );
     final agenda = _Agenda(
       events: upcoming.take(3).toList(),
+      userId: profile.id,
       onAll: () => _open(context, const EventsScreen()),
       onEvent: (e) => _open(context, EventDetailScreen(eventId: e.id)),
     );
@@ -181,35 +187,15 @@ class ImpactDashboard extends ConsumerWidget {
             onRetry: () => ref.invalidate(reportsProvider),
           ),
           data: (rows) => rows.isEmpty
-              ? const Text('Belum ada laporan sampah.')
+              ? Text(
+                  'Belum ada laporan sampah.',
+                  style: text.bodyMedium!.copyWith(color: colors.textMuted),
+                )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final r in rows.take(3)) ...[
-                      const Divider(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xxs,
-                          children: [
-                            Text(
-                              '${r.wasteType} · ${r.amount}',
-                              style: text.titleSmall,
-                            ),
-                            Text(switch (r.status) {
-                              'validated' => 'Sudah divalidasi',
-                              'rejected' => 'Laporan ditolak',
-                              _ => 'Menunggu validasi',
-                            }, style: text.bodySmall),
-                          ],
-                        ),
-                      ),
-                    ],
+                    const Divider(),
+                    for (final r in rows.take(3)) _ReportRow(r),
                   ],
                 ),
         ),
@@ -381,6 +367,9 @@ class ImpactDashboard extends ConsumerWidget {
             const Text(
               'Berat berasal dari setoran yang sudah ditimbang. Estimasi emisi memakai faktor per kategori sampah.',
             ),
+            const Text(
+              'Tabungan sampah dan saldo poin dihitung dari berat timbangan petugas dikali tarif drop-point per kategori. Bonus tantangan menambah saldo poin, penukaran hadiah menguranginya.',
+            ),
             LabelValueRow(
               label: const Text('Estimasi emisi dihindari'),
               value: Text(formatCo2e(stats.totalCo2eSavedKg)),
@@ -437,18 +426,28 @@ class _SectionHeading extends StatelessWidget {
           ),
         ),
       ),
-      if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+      if (action != null)
+        TextButton(
+          onPressed: onAction,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          ),
+          child: Text(action!),
+        ),
     ],
   );
 }
 
+/// The next agenda entries, set exactly like the rows on the Kegiatan tab.
 class _Agenda extends StatelessWidget {
   const _Agenda({
     required this.events,
+    required this.userId,
     required this.onEvent,
     required this.onAll,
   });
   final List<CleanUpEvent> events;
+  final String userId;
   final ValueChanged<CleanUpEvent> onEvent;
   final VoidCallback onAll;
 
@@ -464,62 +463,102 @@ class _Agenda extends StatelessWidget {
           action: 'Lihat semua',
           onAction: onAll,
         ),
-        if (events.isEmpty) const Text('Belum ada kegiatan terjadwal.'),
-        for (final event in events) ...[
-          const Divider(),
-          InkWell(
-            onTap: () => onEvent(event),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  Semantics(
-                    label: formatTanggal(event.date),
-                    excludeSemantics: true,
-                    child: SizedBox(
-                      width: MediaQuery.textScalerOf(context).scale(46),
-                      child: Column(
-                        children: [
-                          Text(
-                            '${event.date.day}',
-                            style: tabularNumbers(text.headlineMedium!)
-                                .copyWith(
-                                  fontFamily: 'DM Serif Text',
-                                  fontWeight: FontWeight.w400,
-                                  color: colors.onSuccessContainer,
-                                ),
-                          ),
-                          Text(
-                            formatTanggal(event.date).split(' ')[1],
-                            style: text.labelMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(event.title, style: text.titleMedium),
-                        Text(event.location, style: text.bodySmall),
-                        if (event.isDemo && !EnvConfig.isDemoMode)
-                          Text('Simulasi', style: text.labelMedium),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: colors.textMuted,
-                  ),
-                ],
-              ),
+        const SizedBox(height: AppSpacing.xs),
+        const Divider(),
+        if (events.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Text(
+              'Belum ada kegiatan terjadwal.',
+              style: text.bodyMedium!.copyWith(color: colors.textMuted),
             ),
           ),
-        ],
+        for (final event in events)
+          AgendaEvent(
+            key: ValueKey(event.id),
+            event: event,
+            joined: event.isJoined(userId),
+            showDemo: event.isDemo && !EnvConfig.isDemoMode,
+            onOpen: () => onEvent(event),
+          ),
       ],
+    );
+  }
+}
+
+class _ReportRow extends StatelessWidget {
+  const _ReportRow(this.report);
+  final Report report;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    final text = Theme.of(context).textTheme;
+    final (status, icon, tone) = switch (report.status) {
+      'validated' => (
+        'Sudah divalidasi',
+        Icons.verified_outlined,
+        StatusTone.success,
+      ),
+      'rejected' => (
+        'Laporan ditolak',
+        Icons.block_outlined,
+        StatusTone.danger,
+      ),
+      _ => ('Menunggu validasi', Icons.schedule_rounded, StatusTone.warning),
+    };
+    final badge = StatusBadge(status, icon, tone: tone);
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(report.wasteType, style: text.titleMedium),
+        Text(report.amount, style: text.bodySmall),
+      ],
+    );
+    return MergeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: colors.borderSubtle,
+              width: colors.borderWidth,
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+              final stacked = bounds.maxWidth / scale < 300;
+              return Row(
+                crossAxisAlignment: stacked
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                spacing: AppSpacing.sm,
+                children: [
+                  if (scale < 1.5)
+                    IconStamp(
+                      Icons.report_problem_outlined,
+                      color: colors.onDangerContainer,
+                      background: colors.dangerContainer,
+                    ),
+                  Expanded(
+                    child: stacked
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: AppSpacing.xs,
+                            children: [title, badge],
+                          )
+                        : title,
+                  ),
+                  if (!stacked) badge,
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

@@ -168,13 +168,14 @@ Skrip hanya membundel konfigurasi publik, lalu memulihkan .env lokal. APK dipisa
 per ABI, kode diobfuscate, resource dipangkas, dan simbol ada di build/debug-info.
 Pada 18 November 2026, ukuran APK demo terverifikasi sebesar **14,45 MB**
 untuk ARMv7, **15,03 MB** untuk ARM64 dan **15,55 MB** untuk x86_64.
-Seluruhnya memenuhi target 25 MB per ABI. Pada checkpoint final **28 November 2026**
-(setelah penyempurnaan antarmuka editorial Banyumas, ilustrasi lokal, peta vektor
-Purwokerto offline, papan agenda **Kegiatan**, navigasi bawah adaptif, serta tombol
-**Bantuan** dengan tur fitur interaktif), seluruh **173 tes Flutter** lulus (`0` isu
-analyzer), build rilis per-ABI ARM64 berukuran **21,1 MB** (tetap di bawah target
-25 MB), dan build rilis **Universal** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) untuk
-distribusi juri berukuran **41,02 MB** tanpa menyertakan `GEMINI_API_KEY` di aset APK.
+Seluruhnya memenuhi target 25 MB per ABI. Pada checkpoint final **30 November 2026**
+(setelah penyempurnaan logo/ikon aplikasi adaptif, buku tabungan Beranda, meja
+timbang & rekap Mode Operator, ilustrasi lokal, peta vektor Purwokerto offline,
+papan agenda **Kegiatan**, navigasi bawah adaptif, serta tombol **Bantuan** dengan
+tur fitur interaktif), seluruh **184 tes Flutter** lulus (`0` isu analyzer), build
+rilis per-ABI ARM64 berukuran **21,7 MB** (tetap di bawah target 25 MB), dan build
+rilis **Universal** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) untuk distribusi juri
+berukuran **41,74 MB** tanpa menyertakan `GEMINI_API_KEY` di aset APK.
 
 Ketiga APK demo sudah memuat perbaikan kamera ML Kit: aturan R8 mempertahankan
 konstruktor yang dipanggil melalui reflection, dan pemeriksa APK memastikan

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppColors.brandForest and AppColors.surfaceWarm in the Flutter theme. -->
+    <color name="brand_forest">#163D32</color>
+    <color name="brand_paper">#FAF7F0</color>
+</resources>

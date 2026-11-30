@@ -34,6 +34,19 @@ abstract final class AppColors {
   static const ink = Color(0xFF112217);
   static const slateMuted = Color(0xFF4B6053);
 
+  // Inks of the ZeroSampah mark and launcher icon, shared with the passbook
+  // panels: forest cloth, cream paper and gold foil.
+  static const brandForest = Color(0xFF163D32);
+  static const brandCream = Color(0xFFFFF8E8);
+  static const brandGold = Color(0xFFF3D18D);
+  static const brandGoldDeep = Color(0xFFD6A24A);
+  static const markGradient = RadialGradient(
+    center: Alignment(-.4, -.56),
+    radius: .95,
+    colors: [Color(0xFF1F5243), brandForest, Color(0xFF102E25)],
+    stops: [0, .6, 1],
+  );
+
   static const heroGradient = LinearGradient(
     colors: [green900, green800, teal700],
     begin: Alignment.topLeft,
