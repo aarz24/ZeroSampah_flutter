@@ -172,7 +172,7 @@ Seluruhnya memenuhi target 25 MB per ABI. Pada checkpoint final **30 November 20
 (setelah penyempurnaan logo/ikon aplikasi adaptif, buku tabungan Beranda, meja
 timbang & rekap Mode Operator, ilustrasi lokal, peta vektor Purwokerto offline,
 papan agenda **Kegiatan**, navigasi bawah adaptif, serta tombol **Bantuan** dengan
-tur fitur interaktif), seluruh **185 tes Flutter** lulus (`0` isu analyzer), build
+tur fitur interaktif), seluruh **186 tes Flutter** lulus (`0` isu analyzer), build
 rilis per-ABI ARM64 berukuran **21,7 MB** (tetap di bawah target 25 MB), dan build
 rilis **Universal** (`arm64-v8a`, `armeabi-v7a`, `x86_64`) untuk distribusi juri
 berukuran **41,74 MB** tanpa menyertakan `GEMINI_API_KEY` di aset APK.

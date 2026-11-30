@@ -176,4 +176,72 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'Masuk ke akun saya inside DemoEntryApp wires live SupabaseClient to geminiServiceProvider',
+    timeout: const Timeout(Duration(seconds: 15)),
+    (tester) async {
+      final clerkDomain = base64Encode(utf8.encode('clerk.example.invalid\$'));
+      stubAssets(
+        'DEMO_MODE=true\nCLERK_PUBLISHABLE_KEY=pk_test_$clerkDomain\n'
+        'SUPABASE_URL=https://example.invalid\nSUPABASE_ANON_KEY=sb_publishable_fixture\n',
+      );
+      await dotenv.load(fileName: '.env', isOptional: true);
+      final prefs = await SharedPreferences.getInstance();
+      final liveClient = (await tester.runAsync(
+        () async => SupabaseClient(
+          'https://example.invalid',
+          'sb_publishable_fixture',
+          authOptions: const AuthClientOptions(autoRefreshToken: false),
+          accessToken: () async => null,
+        ),
+      ))!;
+
+      SupabaseClient? observedSupabaseClient;
+      SupabaseClient? observedScannerClient;
+      bool? observedLiveSession;
+
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              initializedSupabaseClientProvider.overrideWithValue(null),
+            ],
+            child: app.DemoEntryApp(
+              authenticatedAppBuilder: () => app.LazyLiveAccountApp(
+                publishableKey: 'pk_test_$clerkDomain',
+                preferences: prefs,
+                clientLoader: () async => liveClient,
+                appBuilder: (client, helper) => Consumer(
+                  builder: (context, ref, _) {
+                    observedLiveSession = ref.watch(liveAccountSessionProvider);
+                    observedSupabaseClient = ref.watch(supabaseClientProvider);
+                    observedScannerClient = ref
+                        .watch(geminiServiceProvider)
+                        .client;
+                    return const MaterialApp(
+                      home: Scaffold(body: Text('Live account mounted')),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Masuk ke akun saya'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Live account mounted'), findsOneWidget);
+        expect(observedLiveSession, isTrue);
+        expect(observedSupabaseClient, same(liveClient));
+        expect(observedScannerClient, same(liveClient));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      } finally {
+        await tester.runAsync(liveClient.dispose);
+      }
+    },
+  );
 }

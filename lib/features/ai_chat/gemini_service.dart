@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,16 +138,67 @@ class GeminiService {
     return parsed;
   }
 
+  static String _safeScanFallbackReason(Object error) {
+    if (error is TimeoutException) {
+      return 'Pemindai AI belum memberikan hasil karena koneksi melebihi batas waktu. '
+          'Coba lagi atau ketuk Pilih manual.';
+    }
+    if (error is FunctionException) {
+      final serverMessage = _extractSafeServerMessage(error.details);
+      if (serverMessage != null) {
+        return 'Pemindai AI belum memberikan hasil: $serverMessage '
+            'Ketuk Pilih manual untuk melanjutkan.';
+      }
+      if (error.status == 401) {
+        return 'Pemindai AI belum memberikan hasil karena sesi masuk belum valid. '
+            'Keluar lalu masuk kembali, atau ketuk Pilih manual.';
+      }
+      if (error.status == 429) {
+        return 'Pemindai AI belum memberikan hasil karena batas pemakaian AI sementara tercapai. '
+            'Coba lagi beberapa saat atau ketuk Pilih manual.';
+      }
+    }
+    return 'Pemindai AI belum memberikan hasil. Ketuk Pilih manual '
+        'untuk melanjutkan atau coba lagi nanti.';
+  }
+
+  static String _safeCleanupFallbackReason(Object error) {
+    if (error is TimeoutException) {
+      return 'Pemeriksaan AI melebihi batas waktu. Periksa koneksi lalu coba lagi.';
+    }
+    if (error is FunctionException) {
+      final serverMessage = _extractSafeServerMessage(error.details);
+      if (serverMessage != null) return serverMessage;
+      if (error.status == 401) {
+        return 'Sesi masuk belum valid untuk verifikasi AI. Coba masuk kembali.';
+      }
+      if (error.status == 429) {
+        return 'Batas pemakaian AI sementara tercapai. Coba lagi beberapa saat lagi.';
+      }
+    }
+    return 'AI belum dapat memeriksa foto. Simpan bukti dan coba lagi saat terhubung.';
+  }
+
+  static String? _extractSafeServerMessage(dynamic details) {
+    if (details is Map) {
+      final nested = details['error'];
+      final message = nested is Map ? nested['message'] : details['message'];
+      if (message is String) {
+        final cleaned = message.trim();
+        if (cleaned.isNotEmpty && cleaned.length <= 200) return cleaned;
+      }
+    }
+    return null;
+  }
+
   Future<SmartSortScanResult> scanAndSort(XFile image) async {
     try {
       return SmartSortScanResult.fromJson(
         await _request('scan_sort', image: image),
       );
-    } catch (_) {
+    } catch (error) {
       return SmartSortScanResult.fallback(
-        summaryTip:
-            'Pemindai AI belum memberikan hasil. Ketuk Pilih manual '
-            'untuk melanjutkan atau coba lagi nanti.',
+        summaryTip: _safeScanFallbackReason(error),
       );
     }
   }
@@ -233,15 +285,14 @@ class GeminiService {
       return CleanupVerificationResult.fromJson(
         await _request('verify_cleanup', image: beforeImage, after: afterImage),
       );
-    } catch (_) {
+    } catch (error) {
       return CleanupVerificationResult(
         sameLocation: false,
         locationConfidence: 0,
         wasteRemoved: false,
         cleanupScore: 0,
         removedWasteTypes: [],
-        summary:
-            'AI belum dapat memeriksa foto. Simpan bukti dan coba lagi saat terhubung.',
+        summary: _safeCleanupFallbackReason(error),
       );
     }
   }

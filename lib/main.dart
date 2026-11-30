@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/accessibility/accessibility_settings_provider.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, kIsWeb, visibleForTesting;
 import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -65,7 +66,7 @@ Future<ProviderScope> initializeApp() async {
       DemoEntryApp(
         authenticatedAppBuilder: publishableKey.isEmpty
             ? null
-            : () => _LazyLiveAccountApp(
+            : () => LazyLiveAccountApp(
                 publishableKey: publishableKey,
                 preferences: preferences,
               ),
@@ -116,18 +117,13 @@ Future<ProviderScope> initializeApp() async {
 }
 
 final _sharedLiveAuthHelper = ClerkSupabaseAuthHelper();
-Future<SupabaseClient?>? _sharedLiveSupabaseFuture;
+Future<SupabaseClient?>? _inFlightLiveSupabaseInit;
 
 Future<SupabaseClient?> _ensureLiveSupabaseClient() {
   if (EnvConfig.supabaseUrl.isEmpty || EnvConfig.supabaseAnonKey.isEmpty) {
     return Future.value(null);
   }
-  return _sharedLiveSupabaseFuture ??= () async {
-    try {
-      return Supabase.instance.client;
-    } catch (_) {
-      // Not initialized yet; initialize once with the shared Clerk auth helper.
-    }
+  return _inFlightLiveSupabaseInit ??= () async {
     try {
       final supabase = await Supabase.initialize(
         url: EnvConfig.supabaseUrl,
@@ -146,11 +142,12 @@ Future<SupabaseClient?> _ensureLiveSupabaseClient() {
       );
       return supabase.client;
     } catch (_) {
-      _sharedLiveSupabaseFuture = null;
       if (kDebugMode) {
         debugPrint('Supabase live belum tersedia; menggunakan mode lokal.');
       }
       return null;
+    } finally {
+      _inFlightLiveSupabaseInit = null;
     }
   }();
 }
@@ -158,53 +155,81 @@ Future<SupabaseClient?> _ensureLiveSupabaseClient() {
 /// Lazily initializes the live Supabase client only when the user explicitly
 /// enters "Masuk ke akun saya" from the demo launcher, so offline cold start
 /// stays zero-network while signed-in accounts can call live AI Edge Functions.
-class _LazyLiveAccountApp extends StatefulWidget {
-  const _LazyLiveAccountApp({
+class LazyLiveAccountApp extends StatefulWidget {
+  const LazyLiveAccountApp({
+    super.key,
     required this.publishableKey,
     this.preferences,
+    @visibleForTesting this.clientLoader,
+    @visibleForTesting this.appBuilder,
   });
 
   final String publishableKey;
   final SharedPreferences? preferences;
+  final Future<SupabaseClient?> Function()? clientLoader;
+  final Widget Function(SupabaseClient? client, ClerkSupabaseAuthHelper helper)?
+  appBuilder;
 
   @override
-  State<_LazyLiveAccountApp> createState() => _LazyLiveAccountAppState();
+  State<LazyLiveAccountApp> createState() => _LazyLiveAccountAppState();
 }
 
-class _LazyLiveAccountAppState extends State<_LazyLiveAccountApp> {
-  late final Future<SupabaseClient?> _clientFuture;
+class _LazyLiveAccountAppState extends State<LazyLiveAccountApp> {
+  ProviderContainer? _liveContainer;
+  SupabaseClient? _liveClient;
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    _clientFuture = _ensureLiveSupabaseClient();
+    _initLiveScope();
+  }
+
+  Future<void> _initLiveScope() async {
+    final client =
+        await (widget.clientLoader?.call() ?? _ensureLiveSupabaseClient());
+    if (!mounted) return;
+    // Use an independent root ProviderContainer via UncontrolledProviderScope.
+    // A nested ProviderScope hoists non-overridden providers such as
+    // supabaseClientProvider and geminiServiceProvider up to the root demo
+    // ProviderScope, leaving client == null inside signed-in screens.
+    final container = ProviderContainer(
+      overrides: [
+        liveAccountSessionProvider.overrideWithValue(client != null),
+        initializedSupabaseClientProvider.overrideWithValue(client),
+        accessibilitySettingsProvider.overrideWith(
+          () => AccessibilitySettingsNotifier(widget.preferences),
+        ),
+      ],
+    );
+    setState(() {
+      _liveContainer = container;
+      _liveClient = client;
+      _ready = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveContainer?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<SupabaseClient?>(
-      future: _clientFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final client = snapshot.data;
-        return ProviderScope(
-          overrides: [
-            liveAccountSessionProvider.overrideWithValue(client != null),
-            initializedSupabaseClientProvider.overrideWithValue(client),
-            if (widget.preferences != null)
-              accessibilitySettingsProvider.overrideWith(
-                () => AccessibilitySettingsNotifier(widget.preferences),
-              ),
-          ],
-          child: _buildClerkApplication(
+    final container = _liveContainer;
+    if (!_ready || container == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return UncontrolledProviderScope(
+      container: container,
+      child:
+          widget.appBuilder?.call(_liveClient, _sharedLiveAuthHelper) ??
+          _buildClerkApplication(
             widget.publishableKey,
-            client,
+            _liveClient,
             _sharedLiveAuthHelper,
           ),
-        );
-      },
     );
   }
 }
